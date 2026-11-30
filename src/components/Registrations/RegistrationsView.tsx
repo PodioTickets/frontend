@@ -218,6 +218,7 @@ export function RegistrationsView({
               align="start"
               options={[
                 { id: "all", label: "Todos" },
+                { id: "PAID_OR_VOUCHER", label: "Confirmado", icon: CheckCircle },
                 { id: "COMPLETED", label: "Pago", icon: CheckCircle },
                 { id: "VOUCHER", label: "Voucher", icon: CheckCircle },
                 { id: "CANCELLED", label: "Cancelado", icon: XCircle },
@@ -232,6 +233,7 @@ export function RegistrationsView({
               trigger={() => {
                 const statusLabels: Record<string, string> = {
                   all: "Todos",
+                  PAID_OR_VOUCHER: "Confirmado",
                   COMPLETED: "Pago",
                   VOUCHER: "Voucher",
                   CANCELLED: "Cancelado",
@@ -307,6 +309,7 @@ export function RegistrationsView({
             align="start"
             options={[
               { id: "all", label: "Todos" },
+              { id: "PAID_OR_VOUCHER", label: "Confirmado", icon: CheckCircle },
               { id: "COMPLETED", label: "Pago", icon: CheckCircle },
               { id: "VOUCHER", label: "Voucher", icon: CheckCircle },
               { id: "CANCELLED", label: "Cancelado", icon: XCircle },
@@ -322,6 +325,7 @@ export function RegistrationsView({
               const getStatusLabel = () => {
                 const statusMap: Record<string, string> = {
                   all: "Status: Todos",
+                  PAID_OR_VOUCHER: "Status: Confirmado",
                   PENDING: "Status: Pendente",
                   CONFIRMED: "Status: Pago",
                   CANCELLED: "Status: Cancelado",
@@ -432,7 +436,7 @@ export function RegistrationsView({
             <div className="bg-gray-1 rounded-lg p-12 border border-gray-6 text-center">
               <Users className="size-12 text-gray-11 mx-auto mb-4" />
               <p className="text-gray-11 mb-4">
-                {hasActiveFilters
+                {hasActiveFilters || statusFilter !== "all"
                   ? "Nenhuma inscrição encontrada"
                   : "Nenhuma inscrição ainda"}
               </p>

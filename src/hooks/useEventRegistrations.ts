@@ -11,6 +11,7 @@ import {
 } from "@/stores/modalStore";
 import {
   toRegistrationApiStatus,
+  DEFAULT_REGISTRATION_STATUS_FILTER,
   mergeRegistrationStatsWithTrendFallback,
   getRegistrationStatusBadge,
   type RegistrationListRow,
@@ -70,7 +71,7 @@ export function useEventRegistrations({
   const abortControllerRef = useRef<AbortController | null>(null);
   const [registrations, setRegistrations] = useState<RegistrationListRow[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>(DEFAULT_REGISTRATION_STATUS_FILTER);
   const [selectedTicketIds, setSelectedTicketIds] = useState<string[]>([]);
   const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
@@ -216,14 +217,14 @@ export function useEventRegistrations({
 
   const hasActiveFilters =
     searchTerm.trim().length > 0 ||
-    statusFilter !== "all" ||
+    statusFilter !== DEFAULT_REGISTRATION_STATUS_FILTER ||
     selectedTicketIds.length > 0 ||
     Boolean(dateRange?.from || dateRange?.to) ||
     Boolean(appliedDateRange?.from || appliedDateRange?.to);
 
   const handleClearFilters = () => {
     setSearchTerm("");
-    setStatusFilter("all");
+    setStatusFilter(DEFAULT_REGISTRATION_STATUS_FILTER);
     setSelectedTicketIds([]);
     setDateRange(undefined);
     setAppliedDateRange(undefined);

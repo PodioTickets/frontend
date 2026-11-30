@@ -49,6 +49,8 @@ export interface AgeCouponEligibility {
   quantityCoupons: QuantityAutoCoupon[];
   /** Faixas de TODOS os cupons de idade exibíveis — só para os selos dos cards (`autoCouponBadges.ts`). */
   ageCoupons: AgeDisplayCoupon[];
+  /** Ingressos cobertos por cupom de código ativo ('all' = todos). Só fecha a categoria no /ingressos. */
+  manualCouponTicketIds?: string[];
 }
 
 /** Label inline do cupom de idade pras linhas de resumo (paralelo ao cupom/voucher). */
