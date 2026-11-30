@@ -456,8 +456,12 @@ export function ModalitiesStep({ event, onNext, onBack, isSubmitting = false, di
   const autoCouponsForBadges = autoCouponOffers?.byTicket ?? null;
   // Categoria com cupom anunciado (selo na categoria ou em algum ingresso) começa fechada,
   // mesmo sendo a 1ª (regra do usuário, 11/11). Com ingresso selecionado o card abre sozinho.
+  // Cupom de código também fecha, mesmo sem o link (30/11): o back manda só os ingressos dele.
+  const manualCouponTicketIds = ageEligibility?.manualCouponTicketIds ?? [];
   const categoryHasCouponOffer = (category: { id: string; tickets: Ticket[] }) =>
-    !!autoCouponOffers?.byCategory[category.id] || category.tickets.some((ticket) => !!autoCouponsForBadges?.[ticket.id]);
+    !!autoCouponOffers?.byCategory[category.id] ||
+    category.tickets.some((ticket) => !!autoCouponsForBadges?.[ticket.id] || manualCouponTicketIds.includes(ticket.id)) ||
+    (manualCouponTicketIds.includes("all") && category.tickets.length > 0);
 
   // Acúmulo automático + manual (link ou da order): o manual incide sobre o valor já
   // descontado pelo automático, capado no subtotal — espelha o backend (autoritativo).

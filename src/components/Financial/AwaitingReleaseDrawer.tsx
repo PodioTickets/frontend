@@ -11,6 +11,8 @@ import {
 import { X, FileText, Search, Download } from "lucide-react";
 import toast from "react-hot-toast";
 import { CardIcon } from "@/components/Icons/CardIcon";
+import { PixIcon } from "@/components/Icons/PixIcon";
+import { CreditCardIcon } from "@/components/Icons/CreditCardIcon";
 import { PaymentItemDetailsDrawer } from "./PaymentItemDetailsDrawer";
 import { AnticipationModal } from "./AnticipationModal";
 import { AwaitingReleaseExportModal } from "./AwaitingReleaseExportModal";
@@ -300,20 +302,25 @@ export function AwaitingReleaseDrawer({
     }
   };
 
-  const tabButton = (tab: FinancialTab, label: string) => (
+  // `mobile`: aba do Figma 8306:200203 (Manrope semibold, inativa gray-5). Desktop segue igual.
+  const tabButton = (tab: FinancialTab, label: string, mobile = false) => (
     <button
       type="button"
       onClick={() => setActiveTab(tab)}
       className={cn(
-        "h-9 px-4 rounded-lg font-family-manrope font-medium text-sm leading-[1.3] transition-colors cursor-pointer",
+        "h-9 rounded-lg font-family-manrope text-sm transition-colors cursor-pointer",
+        mobile ? "px-3 font-semibold leading-[1.1]" : "px-4 font-medium leading-[1.3]",
         activeTab === tab
-          ? "bg-primary-11 text-gray-1"
-          : "bg-gray-3 text-gray-11 hover:bg-gray-4",
+          ? mobile ? "bg-primary-11 text-primary-2" : "bg-primary-11 text-gray-1"
+          : mobile ? "bg-gray-5 text-gray-11" : "bg-gray-3 text-gray-11 hover:bg-gray-4",
       )}
     >
       {label}
     </button>
   );
+
+  const formatBRL = (cents: number) =>
+    `R$ ${(cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   return (
     <>
@@ -337,37 +344,21 @@ export function AwaitingReleaseDrawer({
             swipe vertical como arraste-pra-fechar). Fecha pelos botões/overlay. */}
         <DrawerContent data-vaul-no-drag className="bg-gray-2 md:bg-gray-1 h-full w-full sm:max-w-[969px] border-l border-gray-6">
           <DrawerTitle className="sr-only">Aguardando liberação - Detalhes</DrawerTitle>
-          {/* ========== MOBILE Header (Figma) ========== */}
+          {/* ========== MOBILE Header (Figma 8306:200203) ==========
+              Só a linha do voltar fica fixa (com o divisor); breadcrumb e título rolam com a página. */}
           <DrawerHeader className="md:hidden border-b border-gray-6 p-0">
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1 h-[52px] px-4">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="size-8 flex items-center justify-center shrink-0 rounded-lg hover:bg-gray-3 transition-colors rotate-180"
-                  aria-label="Voltar"
-                >
-                  <ArrowButton isOpen={false} />
-                </button>
-                <p className="font-manrope font-extrabold text-base leading-[1.1] text-gray-12 truncate flex-1 min-w-0">
-                  {eventName}
-                </p>
-              </div>
-              <div className="flex items-center justify-center gap-2 px-4 py-2 flex-wrap text-gray-11">
-                <span className="font-family-dm-sans font-normal text-sm text-gray-11">Eventos</span>
-                <ArrowButton />
-                <span className="font-family-dm-sans font-normal text-sm text-gray-11">Financeiro</span>
-                <ArrowButton />
-                <span className="font-family-dm-sans font-normal text-sm text-gray-12">Aguardando liberação</span>
-              </div>
-              <div className="flex gap-2 items-center justify-center px-4 pb-3">
-                <div className="size-7 rounded-lg bg-yellow-4 flex items-center justify-center shrink-0">
-                  <TimerIcon className="size-5 text-yellow-12" />
-                </div>
-                <h2 className="font-family-dm-sans font-semibold text-base leading-[1.3] text-gray-12">
-                  Aguardando liberação - Detalhes
-                </h2>
-              </div>
+            <div className="flex items-center gap-1 h-[52px] px-4">
+              <button
+                type="button"
+                onClick={onClose}
+                className="size-8 flex items-center justify-center shrink-0 rounded-lg hover:bg-gray-3 transition-colors rotate-180"
+                aria-label="Voltar"
+              >
+                <ArrowButton isOpen={false} />
+              </button>
+              <p className="font-manrope font-extrabold text-base leading-[1.1] text-gray-12 truncate flex-1 min-w-0">
+                {eventName}
+              </p>
             </div>
           </DrawerHeader>
 
@@ -410,53 +401,69 @@ export function AwaitingReleaseDrawer({
 
           {/* ========== MOBILE Content ========== */}
           <div className="md:hidden flex-1 overflow-y-auto flex flex-col">
-            <div className="p-4 flex flex-col gap-4">
-              {/* Summary cards */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-gray-1 border border-gray-6 rounded-xl p-4 flex flex-col justify-between gap-3">
-                  <div className="flex flex-col gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-blue-4 flex items-center justify-center shrink-0">
-                      <CardIcon className="size-5 text-gray-12" />
-                    </div>
-                    <p className="font-family-dm-sans font-normal text-base text-gray-11">À vista</p>
-                  </div>
-                  <p className="font-manrope font-extrabold text-lg text-gray-12">
-                    R$ {(totalPending / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </p>
+            <div className="flex flex-col items-center gap-6 pt-6 pb-5">
+              <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 px-4">
+                <span className="font-family-dm-sans font-normal text-sm leading-[1.3] text-gray-11">Eventos</span>
+                <ArrowButton />
+                <span className="font-family-dm-sans font-normal text-sm leading-[1.3] text-gray-11">Financeiro</span>
+                <ArrowButton />
+                <span className="font-family-dm-sans font-normal text-sm leading-[1.3] text-gray-12">Aguardando liberação</span>
+              </div>
+              <div className="flex gap-2 items-center px-4">
+                <div className="size-7 p-1 rounded bg-yellow-4 flex items-center justify-center shrink-0">
+                  <TimerIcon className="size-5 text-yellow-12" />
                 </div>
-                <div className="bg-gray-1 border border-gray-6 rounded-xl p-4 flex flex-col justify-between gap-3">
-                  <div className="flex flex-col gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-blue-4 flex items-center justify-center shrink-0">
-                      <ReleaseIcon className="size-5 text-gray-12" />
-                    </div>
-                    <p className="font-family-dm-sans font-normal text-base text-gray-11">Parcelados</p>
-                  </div>
-                  <p className="font-manrope font-extrabold text-lg text-gray-12">
-                    R$ {(installmentsTotal / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </p>
-                </div>
+                <h2 className="font-family-dm-sans font-semibold text-base leading-[1.3] text-gray-12">
+                  Aguardando liberação - Detalhes
+                </h2>
               </div>
 
-              {/* Tabs */}
-              <div className="flex items-center gap-2">
-                {tabButton("avista", "À vista")}
-                {tabButton("parcelados", "Parcelados")}
-              </div>
+              <div className="flex flex-col gap-4 px-4 w-full">
+                {/* Painel: totais (À vista | Parcelados) + Solicitar antecipação */}
+                <div className="bg-gray-1 border border-gray-6 rounded-xl p-4 flex flex-col gap-4">
+                  <div className="flex gap-4 items-start">
+                    <div className="flex-1 min-w-0 flex flex-col gap-3 break-words">
+                      <p className="font-family-dm-sans font-normal text-base leading-[1.3] text-gray-11">À vista</p>
+                      <p className="font-manrope font-extrabold text-lg leading-[1.1] text-gray-12">{formatBRL(totalPending)}</p>
+                    </div>
+                    <div className="w-px self-stretch bg-gray-6 shrink-0" />
+                    <div className="flex-1 min-w-0 flex flex-col gap-3 break-words">
+                      <p className="font-family-dm-sans font-normal text-base leading-[1.3] text-gray-11">Parcelados</p>
+                      <p className="font-manrope font-extrabold text-lg leading-[1.1] text-gray-12">{formatBRL(installmentsTotal)}</p>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsAnticipationOpen(true)}
+                    className="w-full border-gray-6 text-gray-12 font-manrope font-bold text-base leading-[1.1]"
+                  >
+                    Solicitar antecipação
+                  </Button>
+                </div>
 
+                <div className="flex items-center gap-2">
+                  {tabButton("avista", "À vista", true)}
+                  {tabButton("parcelados", "Parcelados", true)}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-4 px-4 pt-3 pb-6">
               {/* Search */}
-              <div className="border border-gray-6 rounded-lg h-10 flex items-center gap-2 px-3 bg-gray-1">
+              <div className="border border-gray-6 rounded-lg h-12 flex items-center gap-2 px-3">
                 <Search className="size-5 text-gray-11 shrink-0" />
                 <input
                   type="text"
                   placeholder="Buscar por ID do pedido, nome ou cpf"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="flex-1 min-w-0 bg-transparent font-family-dm-sans font-normal text-sm text-gray-12 placeholder:text-gray-11 outline-none"
+                  className="flex-1 min-w-0 bg-transparent font-family-dm-sans font-normal text-sm leading-[1.3] text-gray-12 placeholder:text-gray-11 outline-none"
                 />
               </div>
 
               {/* Transaction cards list */}
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-4">
                 {isLoading ? (
                   <div className="py-8 text-center text-gray-11 font-family-dm-sans text-sm">Carregando...</div>
                 ) : rows.length === 0 ? (
@@ -465,58 +472,62 @@ export function AwaitingReleaseDrawer({
                   rows.map((row, index) => (
                     <div
                       key={`${row.id}-${index}`}
-                      className="bg-gray-1 border border-gray-6 rounded-lg overflow-hidden"
+                      className="bg-gray-1 border border-gray-6 rounded-lg px-3 py-4 flex flex-col gap-5"
                     >
-                      <div className="flex flex-col gap-5 px-3 py-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex gap-2 items-center min-w-0 flex-1">
-                            {row.buyerAvatar ? (
-                              <Image
-                                src={getAvatarUrl(row.buyerAvatar)}
-                                alt={row.buyerName}
-                                width={36}
-                                height={36}
-                                className="size-9 rounded-full object-cover shrink-0"
-                              />
-                            ) : (
-                              <div className="size-9 rounded-full bg-gray-6 flex items-center justify-center shrink-0">
-                                <span className="text-gray-12 font-semibold text-sm">{row.buyerInitial}</span>
-                              </div>
-                            )}
-                            <div className="flex flex-col gap-1 min-w-0">
-                              <p className="font-family-dm-sans font-medium text-base text-gray-12 truncate">
-                                {row.buyerName}
-                              </p>
-                              <p className="font-family-dm-sans font-normal text-sm text-gray-11 truncate">{row.buyerSub}</p>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex gap-2 items-center min-w-0 flex-1">
+                          {row.buyerAvatar ? (
+                            <Image
+                              src={getAvatarUrl(row.buyerAvatar)}
+                              alt={row.buyerName}
+                              width={36}
+                              height={36}
+                              className="size-9 rounded-full object-cover shrink-0"
+                            />
+                          ) : (
+                            <div className="size-9 rounded-full bg-gray-6 flex items-center justify-center shrink-0">
+                              <span className="text-gray-12 font-semibold text-sm">{row.buyerInitial}</span>
                             </div>
+                          )}
+                          <div className="flex flex-col gap-2 min-w-0">
+                            <p className="font-family-dm-sans font-medium text-base leading-[1.3] text-gray-12 truncate">
+                              {row.buyerName}
+                            </p>
+                            <p className="font-family-dm-sans font-normal text-sm leading-[1.3] text-gray-11 truncate">{row.buyerSub}</p>
                           </div>
                         </div>
-                        <p className="font-family-dm-sans font-medium text-sm text-gray-12">ID Pedido: {formatShortId(row.id)}</p>
-                        <div className="bg-gray-2 border border-gray-6 rounded-lg min-h-[34px] flex items-center px-3 py-1">
-                          <p className="font-family-dm-sans font-medium text-sm text-gray-12">Próx. liberação: {formatDate(row.releaseISO)}</p>
-                        </div>
-                        <div className="flex items-center justify-between border-b border-gray-6 pb-3">
-                          <p className="font-manrope font-extrabold text-xl text-gray-12">
-                            R$ {(row.amount / 100).toFixed(2).replace(".", ",")}
-                          </p>
+                        {row.paymentMethod === "PIX" ? (
+                          <PixIcon className="size-5 text-gray-12 shrink-0" />
+                        ) : (
+                          <CreditCardIcon className="h-4 shrink-0" />
+                        )}
+                      </div>
+                      <p className="font-family-dm-sans font-medium text-sm leading-[1.3] text-gray-12">ID Pedido: {formatShortId(row.id)}</p>
+                      <div className="bg-gray-2 border border-gray-6 rounded-lg min-h-[34px] flex items-center justify-center px-3 py-1">
+                        <p className="font-family-dm-sans font-medium text-sm leading-[1.3] text-gray-12 text-center">
+                          Previsão de liberação: {formatDate(row.releaseISO)}
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-2.5">
+                        <p className="font-family-dm-sans font-medium text-sm leading-[1.3] text-gray-12">Valor pendente:</p>
+                        <div className="flex items-end justify-between gap-2">
+                          <p className="font-manrope font-extrabold text-xl leading-[1.1] text-gray-12">{formatBRL(row.amount)}</p>
                           {row.installmentLabel && (
-                            <p className="font-family-dm-sans font-normal text-sm text-gray-11">
+                            <p className="font-family-dm-sans font-normal text-sm leading-[1.3] text-gray-11">
                               Parcelas pagas: {row.installmentLabel}
                             </p>
                           )}
                         </div>
                       </div>
-                      <div className="flex items-center justify-center p-3 pt-0">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => openDetails(row)}
-                          className="w-full font-manrope font-bold text-base border-gray-6 text-gray-12"
-                        >
-                          <FileText className="size-5" />
-                          Ver detalhes
-                        </Button>
-                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => openDetails(row)}
+                        className="w-full font-manrope font-bold text-base leading-[1.1] border-gray-6 text-gray-12"
+                      >
+                        <FileText className="size-5" />
+                        Ver detalhes
+                      </Button>
                     </div>
                   ))
                 )}

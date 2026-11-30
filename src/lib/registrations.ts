@@ -23,7 +23,12 @@ export const REG_API_STATUSES = [
   "VOUCHER",
   "CHARGEBACK",
   "REFUNDED",
+  // "Confirmado" = Pago + Voucher (back: `applyRegistrationStatusFilter`).
+  "PAID_OR_VOUCHER",
 ] as const;
+
+/** Status com que a tela de inscrições abre (e para o qual "Limpar filtros" volta). */
+export const DEFAULT_REGISTRATION_STATUS_FILTER = "PAID_OR_VOUCHER";
 
 export type RegistrationApiStatus = (typeof REG_API_STATUSES)[number];
 

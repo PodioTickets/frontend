@@ -610,7 +610,8 @@ export class OrganizerReportingService extends OrganizerServiceBase {
       | "COMPLETED"
       | "CHARGEBACK"
       | "REFUNDED"
-      | "VOUCHER";
+      | "VOUCHER"
+      | "PAID_OR_VOUCHER";
       search?: string;
       ticketIds?: string[];
       startDate?: string;

@@ -217,6 +217,9 @@ export class UserService extends AuthService {
             maxAge: typeof a.maxAge === "number" ? a.maxAge : null,
           }))
           : [],
+        manualCouponTicketIds: Array.isArray(d.manualCouponTicketIds)
+          ? d.manualCouponTicketIds.filter((id: unknown): id is string => typeof id === "string")
+          : [],
       };
     } catch {
       return null;
