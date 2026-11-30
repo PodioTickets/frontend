@@ -40,7 +40,7 @@ export function EventBannerField({
   return (
     <section className="flex w-full flex-col gap-6 pb-12 md:pb-20">
       <div className="flex flex-col gap-3">
-        <h2 className="font-manrope text-xl font-bold leading-[1.1] text-gray-12">Banner do evento</h2>
+        <h2 className="font-manrope text-xl font-bold leading-[1.1] text-gray-12">Banner</h2>
         <p className="font-family-dm-sans text-sm leading-[1.3] text-gray-11 md:text-base">
           Imagem grande no topo da página do evento
         </p>

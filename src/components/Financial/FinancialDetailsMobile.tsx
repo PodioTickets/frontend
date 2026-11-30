@@ -50,6 +50,9 @@ interface FinancialDetailsMobileProps {
   titleIconBgClass: string;
   titleIcon: ReactNode;
   onClose: () => void;
+  /** Último item do breadcrumb "Eventos > Financeiro > …". Com ele, o topo fica igual ao do
+   *  "Aguardando liberação" (breadcrumb, sem o X, ícone do título com canto de 4px). */
+  breadcrumbLabel?: string;
 
   /* Stats */
   totalLabel: string;
@@ -94,6 +97,7 @@ export function FinancialDetailsMobile({
   titleIconBgClass,
   titleIcon,
   onClose,
+  breadcrumbLabel,
   totalLabel,
   totalAmount,
   countLabel,
@@ -127,21 +131,32 @@ export function FinancialDetailsMobile({
         <p className="font-manrope font-extrabold text-base leading-[1.1] text-gray-12 truncate flex-1">
           {eventName}
         </p>
-        <button
-          onClick={onClose}
-          className="flex items-center justify-center rounded-lg size-8 transition-colors cursor-pointer hover:bg-gray-3 shrink-0"
-          aria-label="Fechar"
-        >
-          <X className="size-5 text-gray-12" />
-        </button>
+        {!breadcrumbLabel && (
+          <button
+            onClick={onClose}
+            className="flex items-center justify-center rounded-lg size-8 transition-colors cursor-pointer hover:bg-gray-3 shrink-0"
+            aria-label="Fechar"
+          >
+            <X className="size-5 text-gray-12" />
+          </button>
+        )}
       </div>
 
       {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto">
-        {/* Pill central com título */}
-        <div className="flex items-center justify-center pt-6 pb-6">
-          <div className="flex items-center gap-2">
-            <div className={`${titleIconBgClass} rounded-lg size-7 p-1 flex items-center justify-center`}>
+        {/* Breadcrumb (opcional) + pill central com título — mesmo espaçamento do AwaitingReleaseDrawer */}
+        <div className="flex flex-col items-center gap-6 pt-6 pb-6">
+          {breadcrumbLabel && (
+            <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 px-4">
+              <span className="font-family-dm-sans font-normal text-sm leading-[1.3] text-gray-11">Eventos</span>
+              <ArrowButton />
+              <span className="font-family-dm-sans font-normal text-sm leading-[1.3] text-gray-11">Financeiro</span>
+              <ArrowButton />
+              <span className="font-family-dm-sans font-normal text-sm leading-[1.3] text-gray-12">{breadcrumbLabel}</span>
+            </div>
+          )}
+          <div className="flex items-center gap-2 px-4">
+            <div className={`${titleIconBgClass} ${breadcrumbLabel ? "rounded" : "rounded-lg"} size-7 p-1 flex items-center justify-center shrink-0`}>
               {titleIcon}
             </div>
             <p className="font-family-dm-sans font-semibold text-base leading-[1.3] text-gray-12 whitespace-nowrap">
