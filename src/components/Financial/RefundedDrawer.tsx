@@ -216,6 +216,7 @@ export function RefundedDrawer({
             titleIconBgClass="bg-red-4"
             titleIcon={<RemoveIcon className="size-3 text-red-12" />}
             onClose={onClose}
+            breadcrumbLabel="Estornados"
             totalLabel="Total estornado"
             totalAmount={totalRefunded / 100}
             countLabel={
