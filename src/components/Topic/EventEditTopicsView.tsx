@@ -21,7 +21,7 @@ import {
   DEFAULT_TOPIC_SENTINEL,
   isPendingTopicId,
   newPendingTopicId,
-  readTopicsPreviewDraft,
+  takeTopicsPreviewDraft,
   topicIdsInUiOrder,
   writeTopicsPreviewDraft,
   type TopicSectionRow,
@@ -70,15 +70,18 @@ export function EventEditTopicsView({
   const [pendingBanner, setPendingBanner] = useState<File | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const loadTopics = async () => {
       if (!authChecked || !eventId) return;
 
       setLoading(true);
       try {
         const event = await organizerService.getEventById(eventId);
+        // Execução descartada (StrictMode/troca de evento) não pode consumir o rascunho.
+        if (cancelled) return;
         const { sections: fromApi, defaultTopicApiId } =
           buildTopicSectionsFromEvent(event);
-        const draft = readTopicsPreviewDraft(eventId);
+        const draft = takeTopicsPreviewDraft(eventId);
 
         if (draft && draft.sections.length > 0) {
           const defaultRow = draft.sections.find((s) => !s.allowDelete);
@@ -96,11 +99,14 @@ export function EventEditTopicsView({
         console.error("Error loading topics:", error);
         toast.error("Erro ao carregar tópicos");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     loadTopics();
+    return () => {
+      cancelled = true;
+    };
   }, [authChecked, eventId]);
 
   const topicsDirty = useMemo(

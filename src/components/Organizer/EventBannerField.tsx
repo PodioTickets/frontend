@@ -47,7 +47,7 @@ export function EventBannerField({
       </div>
 
       {src ? (
-        <div className="flex w-full max-w-[477px] flex-col items-end gap-3">
+        <div className="flex w-full max-w-[477px] flex-col items-end gap-3 self-center">
           <div className="relative aspect-1660/930 w-full overflow-hidden rounded-xl">
             <Image
               src={src}
@@ -81,7 +81,7 @@ export function EventBannerField({
             const file = e.dataTransfer.files[0];
             if (file?.type.startsWith("image/")) cropRef.current?.openWithFile(file);
           }}
-          className="flex aspect-1660/930 w-full max-w-[360px] flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-gray-6 p-4 text-center transition-colors hover:border-primary-8"
+          className="flex aspect-1660/930 w-full max-w-[360px] flex-col items-center self-center justify-center gap-3 rounded-xl border-2 border-dashed border-gray-6 p-4 text-center transition-colors hover:border-primary-8"
         >
           <Plus className="size-7 text-gray-12" strokeWidth={1.5} />
           <span className="font-family-dm-sans text-sm leading-[1.3] text-gray-12">

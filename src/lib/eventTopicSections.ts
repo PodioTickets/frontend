@@ -124,6 +124,16 @@ export function clearTopicsPreviewDraft(): void {
   }
 }
 
+/**
+ * Lê e APAGA o rascunho: ele só existe para o round-trip tela → prévia → voltar.
+ * Sem apagar, tópico não salvo sobrevivia a refresh e ao "Sair sem salvar".
+ */
+export function takeTopicsPreviewDraft(eventId: string): TopicsPreviewDraftV1 | null {
+  const draft = readTopicsPreviewDraft(eventId);
+  clearTopicsPreviewDraft();
+  return draft;
+}
+
 /** Campos necessários para renderizar blocos de tópico na prévia do organizador. */
 export type TopicPreviewSection = {
   id: string;
