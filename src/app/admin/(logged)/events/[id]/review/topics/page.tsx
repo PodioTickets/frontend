@@ -20,7 +20,7 @@ import {
   DEFAULT_TOPIC_SENTINEL,
   isPendingTopicId,
   newPendingTopicId,
-  readTopicsPreviewDraft,
+  takeTopicsPreviewDraft,
   topicIdsInUiOrder,
   writeTopicsPreviewDraft,
   type TopicSectionRow,
@@ -44,13 +44,16 @@ export default function ReviewTopicsPage() {
   const [committedSectionsJson, setCommittedSectionsJson] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const loadTopics = async () => {
       if (!authChecked || !eventId) return;
       setLoading(true);
       try {
         const event = await organizerService.getEventById(eventId);
+        if (cancelled) return;
         const { sections: fromApi, defaultTopicApiId } = buildTopicSectionsFromEvent(event);
-        const draft = readTopicsPreviewDraft(eventId);
+        // Lê e apaga: o rascunho da prévia não sobrevive a refresh / "Sair sem salvar".
+        const draft = takeTopicsPreviewDraft(eventId);
         if (draft && draft.sections.length > 0) {
           const defaultRow = draft.sections.find((s) => !s.allowDelete);
           defaultTopicApiIdRef.current =
@@ -64,10 +67,13 @@ export default function ReviewTopicsPage() {
       } catch (error: any) {
         toast.error("Erro ao carregar tópicos");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     loadTopics();
+    return () => {
+      cancelled = true;
+    };
   }, [authChecked, eventId]);
 
   const isDirty = useMemo(
