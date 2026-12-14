@@ -924,7 +924,7 @@ export function CreateProductModal() {
                           type="text"
                           value={productName}
                           onChange={(e) => setProductName(e.target.value)}
-                          placeholder="Ex: Kit basico, camisa, mochila"
+                          placeholder="Ex: Seguro esportivo, massagem, acesso VIP"
                           maxLength={100}
                           showCharCount
                           className="h-12 px-3"

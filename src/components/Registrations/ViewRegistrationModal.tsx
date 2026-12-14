@@ -1310,9 +1310,11 @@ export function ViewRegistrationModal() {
                 ? sourceGroups
                 : [{ id: "__none__", name: product.variationType ?? null, options: [] }];
             const inEdit = editingProducts && !!pid;
-            // Leitura: 1 escolha → "Tamanho: XL"; várias → uma linha por variação.
+            // Leitura: uma linha por escolha, com o nome da variação DELA. Com uma variação em
+            // "Sem interesse" sobra 1 escolha — o título não pode cair no `variationType`
+            // (nome da 1ª variação do kit): saía "Cor do tênis: Grande" em vez de "Tamanho: Grande".
             const readRows =
-              (product.chosenVariations?.length ?? 0) > 1
+              (product.chosenVariations?.length ?? 0) > 0
                 ? product.chosenVariations!.map((c) => ({
                     key: c.id,
                     title: c.groupName || product.variationType || "Variação",
