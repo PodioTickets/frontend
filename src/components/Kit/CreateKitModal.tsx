@@ -229,7 +229,9 @@ export function CreateKitModal({
   const save = async () => {
     if (!productName.trim()) return void toast.error("Digite o nome do kit");
     if (hasVariations && groups.length === 0) {
-      return void toast.error("Escolha uma variação ou marque que o kit não tem variação.");
+      // Erro inline abaixo da pergunta (some ao escolher uma variação ou marcar "Não").
+      setShowGroupErrors(true);
+      return;
     }
     if (Object.keys(validateGroups(activeGroups)).length > 0) {
       setShowGroupErrors(true);
@@ -312,28 +314,50 @@ export function CreateKitModal({
               aria-modal="true"
               aria-labelledby="kit-modal-title"
               className={cn(
-                "relative flex min-h-0 w-full flex-col overflow-hidden bg-gray-1",
+                // `pt-16` no mobile: igual ao modal de produto (CreateProductModal).
+                "relative flex min-h-0 w-full flex-col overflow-hidden bg-gray-1 pt-16 md:pt-0",
                 "max-md:h-dvh max-md:max-h-dvh max-md:rounded-none max-md:border-0",
                 "md:max-h-[90vh] md:max-w-[1000px] md:rounded-2xl md:border md:border-gray-6 md:shadow-[0px_8px_12px_0px_rgba(0,0,0,0.3)]",
               )}
             >
-              {/* Cabeçalho */}
-              <div className="flex shrink-0 items-center gap-3 border-b border-gray-4 px-4 py-4 md:px-6 md:py-5">
+              {/* Cabeçalho — no mobile igual ao do modal de produto (faixa de 52px, voltar sem borda,
+               * título menor, sem X); desktop mantém voltar + título + X. */}
+              <div
+                className={cn(
+                  "flex shrink-0 items-center border-b",
+                  "max-md:h-[52px] max-md:gap-2 max-md:border-gray-6 max-md:bg-gray-2 max-md:px-4 max-md:py-2",
+                  "md:gap-3 md:border-gray-4 md:px-6 md:py-5",
+                )}
+              >
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-gray-6 hover:bg-gray-3"
+                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-12 hover:bg-gray-3 md:size-9 md:border md:border-gray-6"
                   aria-label="Voltar"
                 >
                   <ArrowButton isOpen={false} className="rotate-180" />
                 </button>
-                <h2 id="kit-modal-title" className="min-w-0 flex-1 font-manrope text-xl font-semibold leading-[1.1] text-gray-12">
-                  {isEditing ? (readOnly ? "Visualizar kit" : "Editar kit") : "Criação de kit"}
+                <h2
+                  id="kit-modal-title"
+                  className={cn(
+                    "min-w-0 flex-1 leading-[1.1] text-gray-12",
+                    "max-md:font-manrope max-md:text-base max-md:font-extrabold",
+                    "md:font-manrope md:text-xl md:font-semibold",
+                  )}
+                >
+                  {isEditing ? (
+                    readOnly ? "Visualizar kit" : "Editar kit"
+                  ) : (
+                    <>
+                      <span className="md:hidden">Criar kit</span>
+                      <span className="hidden md:inline">Criação de kit</span>
+                    </>
+                  )}
                 </h2>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-11 transition-colors hover:text-gray-12"
+                  className="hidden size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-11 transition-colors hover:text-gray-12 md:flex"
                   aria-label="Fechar"
                 >
                   <X className="size-6" />
@@ -447,6 +471,11 @@ export function CreateKitModal({
                     groups={groups}
                     setGroups={(updater) => setGroups(updater)}
                     errors={groupErrors}
+                    missingVariationError={
+                      showGroupErrors && hasVariations && groups.length === 0
+                        ? "Escolha uma variação ou marque que o kit não tem variação."
+                        : null
+                    }
                   />
 
                   {activeGroups.length > 0 && (

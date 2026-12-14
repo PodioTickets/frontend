@@ -116,6 +116,8 @@ export function maskPriceInputFromDigits(value: string): string {
 
 export interface ValidateProductFormInput {
   productName: string;
+  /** "Este produto possui alguma variação?" — `false` dispensa as regras de variação/estoque. */
+  hasVariations: boolean;
   variations: ProductVariation[];
   eventId: string | null | undefined;
   productHoldsStock: boolean;
@@ -138,7 +140,7 @@ export function validateProductForm(
 ): ProductFormValidation {
   const {
     productName,
-    variations,
+    hasVariations,
     eventId,
     productHoldsStock,
     isIncludedInTicket,
@@ -155,8 +157,11 @@ export function validateProductForm(
     };
   }
 
+  // Sem variação: nenhuma linha de variação vai para o backend (`variationGroups: []`).
+  const variations = hasVariations ? input.variations : [];
+
   const hasMinVariations = variations.some((v) => v.name.trim());
-  if (!hasMinVariations) {
+  if (hasVariations && !hasMinVariations) {
     return { ok: false, message: "Preencha o nome de pelo menos uma variação" };
   }
 

@@ -16,6 +16,7 @@ import { CalendarIcon } from "../Icons/CalendarIcon";
  */
 export function ProductPreview({
   isIncludedInTicket,
+  hasVariations,
   buyerCanEditVariation,
   setBuyerCanEditVariation,
   variationChangeDeadlineDays,
@@ -29,6 +30,8 @@ export function ProductPreview({
   variationTypeName,
 }: {
   isIncludedInTicket: boolean;
+  /** Sem variação não há o que o comprador alterar depois da compra. */
+  hasVariations: boolean;
   buyerCanEditVariation: boolean;
   setBuyerCanEditVariation: (v: boolean) => void;
   variationChangeDeadlineDays: string;
@@ -46,7 +49,7 @@ export function ProductPreview({
   return (
     <div className="flex w-full shrink-0 flex-col gap-4 md:sticky md:top-5">
       <div className="flex w-full flex-col gap-3 md:gap-5">
-        {isIncludedInTicket && (
+        {isIncludedInTicket && hasVariations && (
           <div className="flex flex-col gap-3">
             <p className="text-gray-12 text-base font-normal font-family-dm-sans leading-[1.3]">
               Deseja liberar a edição da variação pelo comprador após a compra?
@@ -83,7 +86,7 @@ export function ProductPreview({
             </div>
           </div>
         )}
-        {isIncludedInTicket && buyerCanEditVariation && (
+        {isIncludedInTicket && hasVariations && buyerCanEditVariation && (
           <div className="flex flex-col gap-4">
             <p className="text-gray-12 text-base font-normal font-family-dm-sans leading-[1.3]">
               Até quantos dias antes do evento o participante pode alterar a

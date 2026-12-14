@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import toast from "react-hot-toast";
 import { maskPriceInputFromDigits as formatPrice } from "@/lib/productValidation";
 import type {
   ProductVariation,
@@ -49,11 +48,9 @@ export function useProductVariations(params: {
     setVariations([...variations, newVariation]);
   };
 
+  // Pode remover a última: com "Sim" e lista vazia o modal mostra o erro abaixo da
+  // pergunta "Este produto possui alguma variação?" (e o salvar fica desabilitado).
   const handleRemoveVariation = (id: string) => {
-    if (variations.length <= 1) {
-      toast.error("É necessário ter pelo menos uma variação");
-      return;
-    }
     setVariations(variations.filter((v) => v.id !== id));
   };
 
