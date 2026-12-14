@@ -361,24 +361,24 @@ export function CreateKitModal({
                   {/* Textos e tooltips iguais ao modal de produto (CreateProductModal). */}
                   <div className="flex flex-col gap-2">
                     <QuestionWithTooltip
-                      label="Este produto está incluso no ingresso?"
-                      tooltip="Ao comprar este ingresso, o participante receberá este produto sem custo adicional."
-                      ariaLabel="Informação: produto incluso no ingresso"
+                      label="Este kit está incluso no ingresso?"
+                      tooltip="Ao comprar este ingresso, o participante receberá este kit sem custo adicional."
+                      ariaLabel="Informação: kit incluso no ingresso"
                     />
-                    <YesNo value={isIncludedInTicket} name="Este produto está incluso no ingresso?" onChange={setIsIncludedInTicket} />
+                    <YesNo value={isIncludedInTicket} name="Este kit está incluso no ingresso?" onChange={setIsIncludedInTicket} />
                   </div>
 
                   {/* Igual ao modal de produto: obrigatório/opcional só para kit incluso; pago mostra só o preço. */}
                   {isIncludedInTicket && (
                     <div className="flex flex-col gap-2">
                       <QuestionWithTooltip
-                        label="Este produto é obrigatório ou opcional?"
+                        label="Este kit é obrigatório ou opcional?"
                         tooltip="Se for obrigatório, o participante deverá selecioná-lo para concluir a inscrição."
-                        ariaLabel="Informação: produto obrigatório ou opcional"
+                        ariaLabel="Informação: kit obrigatório ou opcional"
                       />
                       <YesNo
                         value={isRequired}
-                        name="Este produto é obrigatório ou opcional?"
+                        name="Este kit é obrigatório ou opcional?"
                         labels={["Obrigatório", "Opcional"]}
                         onChange={setIsRequired}
                       />
