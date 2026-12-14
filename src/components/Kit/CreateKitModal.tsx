@@ -296,7 +296,9 @@ export function CreateKitModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-black/60 md:bg-black/90"
+            // Mobile `z-[45]`: abaixo do header fixo do site (z-50, OrganizerMobileNav), que ocupa o
+            // `pt-16` como no modal de produto; acima da barra fixa do TicketForm (z-40).
+            className="fixed inset-0 z-50 bg-black/60 max-md:z-[45] md:bg-black/90"
             onClick={() => {
               if (!previewOpen && !deleteConfirmOpen) onClose();
             }}
@@ -306,7 +308,7 @@ export function CreateKitModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="fixed inset-0 z-50 flex max-md:min-h-0 max-md:items-stretch max-md:p-0 md:items-center md:justify-center md:p-4"
+            className="fixed inset-0 z-50 flex max-md:z-[45] max-md:min-h-0 max-md:items-stretch max-md:p-0 md:items-center md:justify-center md:p-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div
