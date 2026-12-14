@@ -123,6 +123,7 @@ describe("buyerVariationEditStateFromApiProduct", () => {
 describe("validateProductForm", () => {
   const base = {
     productName: "Camisa",
+    hasVariations: true,
     variations: [variation({ name: "M", stock: "5" })],
     eventId: "ev1",
     productHoldsStock: true,
@@ -199,5 +200,25 @@ describe("validateProductForm", () => {
         basePrice: "0,00",
       }),
     ).toEqual({ ok: true });
+  });
+
+  it("sem variação: ignora nome/estoque/duplicidade das linhas (não vão para o backend)", () => {
+    expect(
+      validateProductForm({
+        ...base,
+        hasVariations: false,
+        variations: [
+          variation({ id: "a", name: " ", stock: "0" }),
+          variation({ id: "b", name: "M", stock: "0" }),
+          variation({ id: "c", name: "m", stock: "0" }),
+        ],
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it("sem variação continua exigindo preço do produto pago", () => {
+    expect(
+      validateProductForm({ ...base, hasVariations: false, basePrice: "0,00" }),
+    ).toEqual({ ok: false, message: "Informe um preço maior que zero para o produto." });
   });
 });

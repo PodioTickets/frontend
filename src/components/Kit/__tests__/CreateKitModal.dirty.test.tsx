@@ -45,7 +45,7 @@ describe("CreateKitModal — Salvar alterações", () => {
     const semVariacao = { ...kit, variationGroups: [] };
     render(<CreateKitModal isOpen onClose={() => {}} eventId="e1" kit={semVariacao} onSave={() => {}} />);
     const save = screen.getByRole("button", { name: "Salvar alterações" });
-    const variacao = () => screen.getByRole("radiogroup", { name: "Este produto possui alguma variação?" });
+    const variacao = () => screen.getByRole("radiogroup", { name: "Algum item deste kit possui variação?" });
     expect(save).toBeDisabled();
     fireEvent.click(within(variacao()).getByLabelText("Sim"));
     fireEvent.click(screen.getByRole("button", { name: "Tamanho" }));
@@ -60,7 +60,21 @@ describe("CreateKitModal — Salvar alterações", () => {
       expect(within(screen.getByRole("radiogroup", { name })).getByLabelText(label)).toBeChecked();
     marcado("Este kit está incluso no ingresso?", "Sim");
     marcado("Este kit é obrigatório ou opcional?", "Obrigatório");
-    marcado("Este produto possui alguma variação?", "Sim");
+    marcado("Algum item deste kit possui variação?", "Sim");
+  });
+
+  it("variação Sim sem nenhuma: erro abaixo da pergunta ao criar, some ao marcar Não", () => {
+    const onSave = vi.fn();
+    render(<CreateKitModal isOpen onClose={() => {}} eventId="e1" onSave={onSave} />);
+    const msg = "Escolha uma variação ou marque que o kit não tem variação.";
+    expect(screen.queryByText(msg)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Nome descritivo do kit"), { target: { value: "Kit Novo" } });
+    fireEvent.click(screen.getByRole("button", { name: "Criar kit" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(msg);
+    expect(onSave).not.toHaveBeenCalled();
+    const variacao = screen.getByRole("radiogroup", { name: "Algum item deste kit possui variação?" });
+    fireEvent.click(within(variacao).getByLabelText("Não"));
+    expect(screen.queryByText(msg)).not.toBeInTheDocument();
   });
 
   it("perguntas de incluso e obrigatório têm o tooltip do modal de produto", () => {

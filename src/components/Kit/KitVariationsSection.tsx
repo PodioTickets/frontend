@@ -150,6 +150,7 @@ export function KitVariationsSection({
   groups,
   setGroups,
   errors,
+  missingVariationError,
 }: {
   hasVariations: boolean | null;
   setHasVariations: (v: boolean) => void;
@@ -157,6 +158,8 @@ export function KitVariationsSection({
   setGroups: (updater: (prev: KitVariationGroup[]) => KitVariationGroup[]) => void;
   /** Erros do "Criar kit" por variação (`group.key`). */
   errors: Record<string, string>;
+  /** "Sim" sem nenhuma variação: erro logo abaixo da pergunta. */
+  missingVariationError?: string | null;
 }) {
   const [editing, setEditing] = useState<Editing>(null);
   const [stockTarget, setStockTarget] = useState<{ groupKey: string; optionKey: string } | null>(null);
@@ -195,14 +198,19 @@ export function KitVariationsSection({
       <div className="flex flex-col gap-2">
         <h3 className="font-manrope text-base font-bold leading-[1.1] text-gray-12">Variações</h3>
         <p className="font-family-dm-sans text-sm leading-[1.3] text-gray-11">
-          Permite ao participante escolher uma opção do produto, como tamanho, cor ou modelo.
+          Permite ao participante escolher uma opção do item do kit, como o tamanho da camiseta.
         </p>
       </div>
       <div className="flex flex-col gap-2">
         <p className="font-family-dm-sans text-sm font-medium leading-[1.3] text-gray-12">
-          Este produto possui alguma variação?
+          Algum item deste kit possui variação?
         </p>
-        <YesNo value={hasVariations} onChange={setHasVariations} name="Este produto possui alguma variação?" />
+        <YesNo value={hasVariations} onChange={setHasVariations} name="Algum item deste kit possui variação?" />
+        {missingVariationError && (
+          <p role="alert" className="font-family-dm-sans text-sm leading-[1.3] text-red-11">
+            {missingVariationError}
+          </p>
+        )}
       </div>
 
       {hasVariations &&
