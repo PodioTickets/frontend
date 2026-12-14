@@ -47,8 +47,8 @@ export const VARIATION_SUGGESTIONS: ReadonlyArray<{
   groupName: string | null;
   options: string[];
 }> = [
-  { label: "Tamanho", groupName: "Tamanho", options: ["P", "M", "G", "GG"] },
-  { label: "Cor", groupName: "Cor", options: [] },
+  { label: "Tamanho", groupName: "Tamanho", options: ["Pequeno", "Médio", "Grande"] },
+  { label: "Cor", groupName: "Cor", options: ["Amarelo", "Vermelho", "Azul"] },
   { label: "Personalizar", groupName: null, options: [] },
 ];
 
