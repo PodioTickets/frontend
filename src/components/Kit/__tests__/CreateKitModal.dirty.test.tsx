@@ -28,12 +28,12 @@ describe("CreateKitModal — Salvar alterações", () => {
     expect(save).not.toBeDisabled();
   });
 
-  it("\"Este kit é obrigatório?\" vem Não e vai no payload como isRequired", async () => {
+  it("\"Este produto é obrigatório ou opcional?\" vem Opcional e vai no payload como isRequired", async () => {
     const onSave = vi.fn();
     render(<CreateKitModal isOpen onClose={() => {}} eventId="e1" kit={{ ...kit, isIncludedInTicket: true }} onSave={onSave} />);
-    const group = screen.getByRole("radiogroup", { name: "Este kit é obrigatório?" });
-    expect(within(group).getByLabelText("Não")).toBeChecked();
-    fireEvent.click(within(group).getByLabelText("Sim"));
+    const group = screen.getByRole("radiogroup", { name: "Este produto é obrigatório ou opcional?" });
+    expect(within(group).getByLabelText("Opcional")).toBeChecked();
+    fireEvent.click(within(group).getByLabelText("Obrigatório"));
     const save = screen.getByRole("button", { name: "Salvar alterações" });
     expect(save).not.toBeDisabled();
     fireEvent.click(save);
@@ -45,19 +45,34 @@ describe("CreateKitModal — Salvar alterações", () => {
     const semVariacao = { ...kit, variationGroups: [] };
     render(<CreateKitModal isOpen onClose={() => {}} eventId="e1" kit={semVariacao} onSave={() => {}} />);
     const save = screen.getByRole("button", { name: "Salvar alterações" });
-    const variacao = () => screen.getByRole("radiogroup", { name: "Algum item deste kit possui variação?" });
+    const variacao = () => screen.getByRole("radiogroup", { name: "Este produto possui alguma variação?" });
     expect(save).toBeDisabled();
     fireEvent.click(within(variacao()).getByLabelText("Sim"));
-    fireEvent.click(screen.getByRole("button", { name: "Tamanho da camisa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tamanho" }));
     expect(save).not.toBeDisabled();
     fireEvent.click(within(variacao()).getByLabelText("Não"));
     expect(save).toBeDisabled();
   });
 
+  it("criação: incluso Sim, Obrigatório e variação Sim por padrão", () => {
+    render(<CreateKitModal isOpen onClose={() => {}} eventId="e1" onSave={() => {}} />);
+    const marcado = (name: string, label: string) =>
+      expect(within(screen.getByRole("radiogroup", { name })).getByLabelText(label)).toBeChecked();
+    marcado("Este produto está incluso no ingresso?", "Sim");
+    marcado("Este produto é obrigatório ou opcional?", "Obrigatório");
+    marcado("Este produto possui alguma variação?", "Sim");
+  });
+
+  it("perguntas de incluso e obrigatório têm o tooltip do modal de produto", () => {
+    render(<CreateKitModal isOpen onClose={() => {}} eventId="e1" onSave={() => {}} />);
+    expect(screen.getByRole("button", { name: "Informação: produto incluso no ingresso" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Informação: produto obrigatório ou opcional" })).toBeInTheDocument();
+  });
+
   it("kit pago: sem a pergunta de obrigatório e salva como opcional (igual ao produto)", async () => {
     const onSave = vi.fn();
     render(<CreateKitModal isOpen onClose={() => {}} eventId="e1" kit={{ ...kit, isRequired: true }} onSave={onSave} />);
-    expect(screen.queryByRole("radiogroup", { name: "Este kit é obrigatório?" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "Este produto é obrigatório ou opcional?" })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Nome descritivo do kit"), { target: { value: "Kit Novo" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await vi.waitFor(() => expect(onSave).toHaveBeenCalled());

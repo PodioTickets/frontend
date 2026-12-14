@@ -8,6 +8,8 @@ import { Button } from "@/components/Button";
 import { Input } from "@/components/Input";
 import { ArrowButton } from "../ArrowButton";
 import { CalendarIcon } from "../Icons/CalendarIcon";
+import { InfoIcon } from "../Icons/InfoIcon";
+import { Tooltip } from "@/components/Tooltip";
 import { ImageUploadWithCrop } from "@/components/ImageUploadWithCrop";
 import { EVENT_IMAGE_SPECS } from "@/lib/eventImageSpecs";
 import { useEvent } from "@/hooks/useEvent";
@@ -53,6 +55,28 @@ export interface KitFormPayload {
 
 const Divider = () => <div className="h-px w-full shrink-0 bg-gray-4" />;
 
+/** Pergunta + ícone de info com tooltip — mesmo tooltip do modal de produto. */
+function QuestionWithTooltip({ label, tooltip, ariaLabel }: { label: string; tooltip: string; ariaLabel: string }) {
+  return (
+    <div className="flex items-center gap-1">
+      <p className="font-family-dm-sans text-sm font-medium leading-[1.3] text-gray-12">{label}</p>
+      <Tooltip
+        content={<p className="text-left font-family-dm-sans text-sm font-normal leading-[1.4] text-gray-12">{tooltip}</p>}
+        position="topRight"
+        usePortal
+      >
+        <button
+          type="button"
+          className="inline-flex cursor-help rounded text-gray-11 hover:text-gray-12 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-8"
+          aria-label={ariaLabel}
+        >
+          <InfoIcon className="size-5 shrink-0 md:size-4" />
+        </button>
+      </Tooltip>
+    </div>
+  );
+}
+
 /**
  * Modal "Criação de kit" / "Editar kit" (Figma "Criação de kit · fluxo e estados ·
  * sem foto na variação", seção 7799:145391). SEPARADO do modal de produto: o kit
@@ -94,10 +118,11 @@ export function CreateKitModal({
     handleDrop,
     handleDragOver,
   } = useProductImageUpload();
-  const [isIncludedInTicket, setIsIncludedInTicket] = useState(false);
-  const [isRequired, setIsRequired] = useState(false);
+  // Criação: incluso, obrigatório e "possui variação" vêm "Sim" por padrão (pedido 14/12); edição hidrata do kit.
+  const [isIncludedInTicket, setIsIncludedInTicket] = useState(true);
+  const [isRequired, setIsRequired] = useState(true);
   const [basePrice, setBasePrice] = useState("");
-  const [hasVariations, setHasVariations] = useState<boolean | null>(false);
+  const [hasVariations, setHasVariations] = useState<boolean | null>(true);
   const [groups, setGroups] = useState<KitVariationGroup[]>([]);
   const [buyerCanEditVariation, setBuyerCanEditVariation] = useState(false);
   const [variationChangeDeadlineDays, setVariationChangeDeadlineDays] = useState("30");
@@ -163,10 +188,10 @@ export function CreateKitModal({
       setProductName("");
       setProductImages([]);
       setPrimaryImageIndex(0);
-      setIsIncludedInTicket(false);
-      setIsRequired(false);
+      setIsIncludedInTicket(true);
+      setIsRequired(true);
       setBasePrice("");
-      setHasVariations(false);
+      setHasVariations(true);
       setGroups([]);
       setBuyerCanEditVariation(false);
       setVariationChangeDeadlineDays("30");
@@ -333,16 +358,30 @@ export function CreateKitModal({
                     />
                   </div>
 
+                  {/* Textos e tooltips iguais ao modal de produto (CreateProductModal). */}
                   <div className="flex flex-col gap-2">
-                    <p className={questionClass}>Este kit está incluso no ingresso?</p>
-                    <YesNo value={isIncludedInTicket} name="Este kit está incluso no ingresso?" onChange={setIsIncludedInTicket} />
+                    <QuestionWithTooltip
+                      label="Este produto está incluso no ingresso?"
+                      tooltip="Ao comprar este ingresso, o participante receberá este produto sem custo adicional."
+                      ariaLabel="Informação: produto incluso no ingresso"
+                    />
+                    <YesNo value={isIncludedInTicket} name="Este produto está incluso no ingresso?" onChange={setIsIncludedInTicket} />
                   </div>
 
                   {/* Igual ao modal de produto: obrigatório/opcional só para kit incluso; pago mostra só o preço. */}
                   {isIncludedInTicket && (
                     <div className="flex flex-col gap-2">
-                      <p className={questionClass}>Este kit é obrigatório?</p>
-                      <YesNo value={isRequired} name="Este kit é obrigatório?" onChange={setIsRequired} />
+                      <QuestionWithTooltip
+                        label="Este produto é obrigatório ou opcional?"
+                        tooltip="Se for obrigatório, o participante deverá selecioná-lo para concluir a inscrição."
+                        ariaLabel="Informação: produto obrigatório ou opcional"
+                      />
+                      <YesNo
+                        value={isRequired}
+                        name="Este produto é obrigatório ou opcional?"
+                        labels={["Obrigatório", "Opcional"]}
+                        onChange={setIsRequired}
+                      />
                     </div>
                   )}
 

@@ -111,19 +111,25 @@ function YesNo({
   value,
   onChange,
   name,
+  labels = ["Sim", "Não"],
 }: {
   value: boolean | null;
   onChange: (v: boolean) => void;
   name: string;
+  /** Rótulos de [true, false] (ex.: "Obrigatório"/"Opcional"). */
+  labels?: [string, string];
 }) {
   return (
     <div className="flex items-center gap-6" role="radiogroup" aria-label={name}>
-      {[true, false].map((opt) => (
-        <label key={String(opt)} className="flex cursor-pointer items-center gap-2">
-          <Checkbox checked={value === opt} onCheckedChange={() => onChange(opt)} aria-label={opt ? "Sim" : "Não"} />
-          <span className="font-family-dm-sans text-sm leading-[1.3] text-gray-12">{opt ? "Sim" : "Não"}</span>
-        </label>
-      ))}
+      {[true, false].map((opt) => {
+        const label = opt ? labels[0] : labels[1];
+        return (
+          <label key={String(opt)} className="flex cursor-pointer items-center gap-2">
+            <Checkbox checked={value === opt} onCheckedChange={() => onChange(opt)} aria-label={label} />
+            <span className="font-family-dm-sans text-sm leading-[1.3] text-gray-12">{label}</span>
+          </label>
+        );
+      })}
     </div>
   );
 }
@@ -189,14 +195,14 @@ export function KitVariationsSection({
       <div className="flex flex-col gap-2">
         <h3 className="font-manrope text-base font-bold leading-[1.1] text-gray-12">Variações</h3>
         <p className="font-family-dm-sans text-sm leading-[1.3] text-gray-11">
-          Permite ao participante escolher uma opção do item do kit, como o tamanho da camiseta.
+          Permite ao participante escolher uma opção do produto, como tamanho, cor ou modelo.
         </p>
       </div>
       <div className="flex flex-col gap-2">
         <p className="font-family-dm-sans text-sm font-medium leading-[1.3] text-gray-12">
-          Algum item deste kit possui variação?
+          Este produto possui alguma variação?
         </p>
-        <YesNo value={hasVariations} onChange={setHasVariations} name="Algum item deste kit possui variação?" />
+        <YesNo value={hasVariations} onChange={setHasVariations} name="Este produto possui alguma variação?" />
       </div>
 
       {hasVariations &&
