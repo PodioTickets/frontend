@@ -46,7 +46,7 @@ import {
   defaultBatch,
   unwrapSavedProductFromApi,
   isPersistedBatchId,
-  findDuplicateBatchPeriod,
+  findOverlappingBatchPeriod,
   isBatchEndBeforeSaleStart,
   buildTicketFormSnapshot,
   sanitizeDistanceInput,
@@ -267,6 +267,10 @@ export function TicketForm({
       batches.forEach((b) => {
         if (!String(b.quantity).trim()) errors[`batch_quantity_${b.id}`] = "Quantidade é obrigatória";
         if (!b.price.trim()) errors[`batch_price_${b.id}`] = "Preço é obrigatório";
+        if (b.startType === "date") {
+          if (!b.startDate?.trim()) errors[`batch_startDate_${b.id}`] = "Data de início é obrigatória";
+          if (!b.endDate?.trim()) errors[`batch_endDate_${b.id}`] = "Data de término é obrigatória";
+        }
       });
     }
     // Restrição de idade: quando ambos os campos estão preenchidos, mínima
@@ -595,13 +599,15 @@ export function TicketForm({
               const quantitySold = b.quantitySold ?? 0;
               return {
                 id: b.id || `batch-${index}`,
-                quantity: b.quantity?.toString() || "",
+                // Total do lote. `max`: PIX pago após expirar pode vender além do total.
+                quantity: b.quantity ? String(Math.max(b.quantity, quantitySold)) : "",
                 price:
                   typeof b.price === "number"
                     ? `R$${(b.price / 100).toFixed(2).replace(".", ",")}`
                     : "",
                 quantitySold,
-                startType: (b as any).triggerType === "AFTER_PREVIOUS_SOLD_OUT" ? "previous" : "date",
+                // Lote 1 é sempre por data (não tem anterior para esgotar).
+                startType: index > 0 && (b as any).triggerType === "AFTER_PREVIOUS_SOLD_OUT" ? "previous" : "date",
                 // Horário do lote é WALL-CLOCK (naïve) gravado como UTC pelo backend:
                 // "08:00Z" = as 08:00 de Brasília digitadas. Ler com `toTimeString()`
                 // reaplicava o fuso do DISPOSITIVO (ex.: -3h → "05:00"), mostrando hora
@@ -984,20 +990,6 @@ export function TicketForm({
       return false;
     }
 
-    const invalidBatch = batches.find((b) => {
-      const sold = b.quantitySold ?? 0;
-      if (sold <= 0) return false;
-      const q = parseInt(b.quantity, 10);
-      return Number.isNaN(q) || q < sold;
-    });
-    if (invalidBatch) {
-      const sold = invalidBatch.quantitySold ?? 0;
-      toast.error(
-        `A quantidade de vagas precisa ser igual ou maior que o número já vendido (${sold}) em cada lote com vendas.`,
-      );
-      return false;
-    }
-
     const batchWithInvalidPeriod = batches.findIndex(isBatchEndBeforeSaleStart);
     if (batchWithInvalidPeriod !== -1) {
       toast.error(
@@ -1006,10 +998,10 @@ export function TicketForm({
       return false;
     }
 
-    const duplicatePeriod = findDuplicateBatchPeriod(batches);
-    if (duplicatePeriod) {
+    const overlap = findOverlappingBatchPeriod(batches);
+    if (overlap) {
       toast.error(
-        `Os lotes ${duplicatePeriod[0] + 1} e ${duplicatePeriod[1] + 1} têm a mesma data de início e término. Altere o período de um deles.`,
+        `Os períodos dos lotes ${overlap[0] + 1} e ${overlap[1] + 1} se cruzam. Altere as datas de um deles.`,
       );
       return false;
     }
@@ -1187,7 +1179,7 @@ export function TicketForm({
       console.error("Error saving ticket:", error);
       const responseData = (error as { response?: { data?: Record<string, unknown> } })?.response?.data;
       const apiMessage = responseData?.message as string | undefined;
-      const errorMessage =
+      let errorMessage =
         apiMessage ||
         (error instanceof Error ? error.message : null) ||
         "Erro ao salvar ingresso";
@@ -1205,7 +1197,13 @@ export function TicketForm({
             : null;
 
         if (targetBatch) {
-          setFormErrors((prev) => ({ ...prev, [`batch_quantity_server_${targetBatch.id}`]: apiMessage }));
+          // A API fala em TOTAL do lote; o campo mostra só o que resta.
+          if (minRequired !== null) {
+            const min = Math.max(1, minRequired - (targetBatch.quantitySold ?? 0));
+            errorMessage = `Há vagas reservadas aguardando pagamento. Deixe no mínimo ${min} ${min === 1 ? "vaga disponível" : "vagas disponíveis"} neste lote.`;
+          }
+          const inlineMessage = errorMessage;
+          setFormErrors((prev) => ({ ...prev, [`batch_quantity_${targetBatch.id}`]: inlineMessage }));
         }
       }
 

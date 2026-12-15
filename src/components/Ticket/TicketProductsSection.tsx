@@ -258,7 +258,8 @@ export function TicketProductsSection({
             Criar um novo kit
           </Button>
           <Button
-            className="w-full md:w-auto"
+            variant="outline"
+            className="border-gray-6 text-gray-12 w-full md:w-auto"
             onClick={() => {
               if (!eventId) {
                 toast.error("Evento não encontrado");
