@@ -69,18 +69,19 @@ export function getBatchSalePeriodBounds(
 }
 
 /**
- * Dois lotes por data com a MESMA janela (início e término, data + hora) — não pode
- * (regra do usuário 24/11; o back valida igual). Retorna os índices do 1º par ou null.
+ * Dois lotes por data com períodos que se cruzam — não pode (regra do usuário 15/12; o back
+ * valida igual em `batch-active.util`). Encostar pode: um termina 12:00 e o outro começa
+ * 12:00 (por isso o término perde os 59s). Retorna os índices do 1º par ou null.
  */
-export function findDuplicateBatchPeriod(batches: Batch[]): [number, number] | null {
-  const seen = new Map<string, number>();
-  for (let i = 0; i < batches.length; i++) {
-    const bounds = getBatchSalePeriodBounds(batches[i]);
-    if (!bounds) continue;
-    const key = `${bounds.startMs}|${bounds.endMs}`;
-    const prev = seen.get(key);
-    if (prev !== undefined) return [prev, i];
-    seen.set(key, i);
+export function findOverlappingBatchPeriod(batches: Batch[]): [number, number] | null {
+  const periods = batches.map(getBatchSalePeriodBounds);
+  for (let j = 1; j < periods.length; j++) {
+    for (let i = 0; i < j; i++) {
+      const a = periods[i];
+      const b = periods[j];
+      if (!a || !b) continue;
+      if (a.startMs === b.startMs || (a.startMs < b.endMs - 59_000 && b.startMs < a.endMs - 59_000)) return [i, j];
+    }
   }
   return null;
 }
