@@ -269,7 +269,9 @@ export function TicketForm({
         if (!b.price.trim()) errors[`batch_price_${b.id}`] = "Preço é obrigatório";
         if (b.startType === "date") {
           if (!b.startDate?.trim()) errors[`batch_startDate_${b.id}`] = "Data de início é obrigatória";
+          if (!b.startTime?.trim()) errors[`batch_startTime_${b.id}`] = "Horário de início é obrigatório";
           if (!b.endDate?.trim()) errors[`batch_endDate_${b.id}`] = "Data de término é obrigatória";
+          if (!b.endTime?.trim()) errors[`batch_endTime_${b.id}`] = "Horário de término é obrigatório";
         }
       });
     }
@@ -558,6 +560,7 @@ export function TicketForm({
               quantity?: number;
               price?: number;
               quantitySold?: number;
+              isClosed?: boolean;
               startDate?: string;
               endDate?: string;
             }>;
@@ -606,6 +609,7 @@ export function TicketForm({
                     ? `R$${(b.price / 100).toFixed(2).replace(".", ",")}`
                     : "",
                 quantitySold,
+                isClosed: b.isClosed,
                 // Lote 1 é sempre por data (não tem anterior para esgotar).
                 startType: index > 0 && (b as any).triggerType === "AFTER_PREVIOUS_SOLD_OUT" ? "previous" : "date",
                 // Horário do lote é WALL-CLOCK (naïve) gravado como UTC pelo backend:
