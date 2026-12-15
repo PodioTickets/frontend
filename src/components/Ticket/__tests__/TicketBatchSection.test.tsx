@@ -3,12 +3,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { TicketBatchSection } from "../TicketBatchSection";
 import type { Batch } from "../TicketForm.types";
 
-function setup(batches: Batch[]) {
+function setup(batches: Batch[], formErrors: Record<string, string> = {}) {
   const onBatchChange = vi.fn();
   render(
     <TicketBatchSection
       batches={batches}
-      formErrors={{}}
+      formErrors={formErrors}
       onAddBatch={vi.fn()}
       onRemoveBatch={vi.fn()}
       onBatchChange={onBatchChange}
@@ -41,6 +41,23 @@ describe("TicketBatchSection — vagas disponíveis", () => {
     expect(input).toHaveValue("100");
     fireEvent.change(input, { target: { value: "50" } });
     expect(onBatchChange).toHaveBeenLastCalledWith("a", "quantity", "50");
+  });
+
+  it("lote encerrado pela ativação de um mais novo mostra 0 e não edita", () => {
+    setup([{ id: "a", quantity: "100", quantitySold: 10, isClosed: true, price: "R$10,00", startType: "date" }]);
+    const input = screen.getByPlaceholderText("Ex: 500");
+    expect(input).toHaveValue("0");
+    expect(input).toBeDisabled();
+  });
+
+  it("horário vazio aparece como --:-- e o erro fica embaixo do campo", () => {
+    setup([{ id: "a", quantity: "10", price: "R$10,00", startType: "date", startDate: "2030-01-01", endDate: "2030-01-10" }], {
+      batch_startTime_a: "Horário de início é obrigatório",
+      batch_endTime_a: "Horário de término é obrigatório",
+    });
+    expect(screen.getAllByText("--:--")).toHaveLength(2);
+    expect(screen.getByText("Horário de início é obrigatório")).toBeInTheDocument();
+    expect(screen.getByText("Horário de término é obrigatório")).toBeInTheDocument();
   });
 
   it("avisa no lote cujo período cruza com outro", () => {

@@ -59,8 +59,10 @@ export function TicketBatchSection({
         const sold = batch.quantitySold ?? 0;
         // `batch.quantity` é o TOTAL do lote (o que vai para a API); o campo mostra e edita só o
         // que resta. Assim uma venda feita com a tela aberta não altera o total ao salvar.
-        const available =
-          sold > 0 && batch.quantity.trim() !== ""
+        // Lote encerrado pela ativação de um mais novo: a sobra não vende mais → 0, sem edição.
+        const available = batch.isClosed
+          ? "0"
+          : sold > 0 && batch.quantity.trim() !== ""
             ? String(Math.max(0, parseInt(batch.quantity, 10) - sold))
             : batch.quantity;
 
@@ -95,6 +97,7 @@ export function TicketBatchSection({
                   inputMode="numeric"
                   autoComplete="off"
                   value={available}
+                  disabled={batch.isClosed}
                   onChange={(e) => {
                     const v = e.target.value.replace(/\D/g, "");
                     onBatchChange(batch.id, "quantity", v && sold > 0 ? String(parseInt(v, 10) + sold) : v);
@@ -206,15 +209,22 @@ export function TicketBatchSection({
                     />
                     <TimePicker
                       value={batch.startTime}
-                      onChange={(value) =>
-                        onBatchSalePeriodChange(batch.id, "startTime", value)
-                      }
-                      className="w-max"
+                      onChange={(value) => {
+                        onBatchSalePeriodChange(batch.id, "startTime", value);
+                        if (value) onClearFieldError(`batch_startTime_${batch.id}`);
+                      }}
+                      placeholder="--:--"
+                      className={`w-max ${formErrors[`batch_startTime_${batch.id}`] ? "border-red-10" : ""}`}
                     />
                   </div>
                   {formErrors[`batch_startDate_${batch.id}`] && (
                     <p className="text-red-11 text-sm font-family-dm-sans">
                       {formErrors[`batch_startDate_${batch.id}`]}
+                    </p>
+                  )}
+                  {formErrors[`batch_startTime_${batch.id}`] && (
+                    <p className="text-red-11 text-sm font-family-dm-sans">
+                      {formErrors[`batch_startTime_${batch.id}`]}
                     </p>
                   )}
                 </div>
@@ -235,15 +245,22 @@ export function TicketBatchSection({
                     />
                     <TimePicker
                       value={batch.endTime}
-                      onChange={(value) =>
-                        onBatchSalePeriodChange(batch.id, "endTime", value)
-                      }
-                      className="w-max"
+                      onChange={(value) => {
+                        onBatchSalePeriodChange(batch.id, "endTime", value);
+                        if (value) onClearFieldError(`batch_endTime_${batch.id}`);
+                      }}
+                      placeholder="--:--"
+                      className={`w-max ${formErrors[`batch_endTime_${batch.id}`] ? "border-red-10" : ""}`}
                     />
                   </div>
                   {formErrors[`batch_endDate_${batch.id}`] && (
                     <p className="text-red-11 text-sm font-family-dm-sans">
                       {formErrors[`batch_endDate_${batch.id}`]}
+                    </p>
+                  )}
+                  {formErrors[`batch_endTime_${batch.id}`] && (
+                    <p className="text-red-11 text-sm font-family-dm-sans">
+                      {formErrors[`batch_endTime_${batch.id}`]}
                     </p>
                   )}
                 </div>
