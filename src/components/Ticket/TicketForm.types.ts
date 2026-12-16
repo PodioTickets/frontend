@@ -4,8 +4,6 @@ export interface Batch {
   price: string;
   /** Vendas do lote: a quantidade não pode ficar abaixo disso. */
   quantitySold?: number;
-  /** Um lote por data mais novo já ativou: a sobra não vende mais (vem do back). */
-  isClosed?: boolean;
   startType: "date" | "previous";
   startDate?: string;
   startTime?: string;

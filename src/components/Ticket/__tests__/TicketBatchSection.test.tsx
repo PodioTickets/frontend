@@ -43,10 +43,10 @@ describe("TicketBatchSection — vagas disponíveis", () => {
     expect(onBatchChange).toHaveBeenLastCalledWith("a", "quantity", "50");
   });
 
-  it("lote encerrado pela ativação de um mais novo mostra 0, mas segue editável", () => {
-    const onBatchChange = setup([{ id: "a", quantity: "100", quantitySold: 10, isClosed: true, price: "R$10,00", startType: "date" }]);
+  it("lote encerrado que volta da API mostra as vagas salvas, não 0", () => {
+    const onBatchChange = setup([{ id: "a", quantity: "100", quantitySold: 10, price: "R$10,00", startType: "date", ...{ isClosed: true } }]);
     const input = screen.getByPlaceholderText("Ex: 500");
-    expect(input).toHaveValue("0");
+    expect(input).toHaveValue("90");
     fireEvent.change(input, { target: { value: "05" } });
     expect(onBatchChange).toHaveBeenLastCalledWith("a", "quantity", "15");
   });

@@ -556,7 +556,6 @@ export function TicketForm({
               quantity?: number;
               price?: number;
               quantitySold?: number;
-              isClosed?: boolean;
               startDate?: string;
               endDate?: string;
             }>;
@@ -605,7 +604,6 @@ export function TicketForm({
                     ? `R$${(b.price / 100).toFixed(2).replace(".", ",")}`
                     : "",
                 quantitySold,
-                isClosed: b.isClosed,
                 // Lote 1 é sempre por data (não tem anterior para esgotar).
                 startType: index > 0 && (b as any).triggerType === "AFTER_PREVIOUS_SOLD_OUT" ? "previous" : "date",
                 // Horário do lote é WALL-CLOCK (naïve) gravado como UTC pelo backend:
@@ -934,7 +932,7 @@ export function TicketForm({
   const handleBatchChange = (batchId: string, field: keyof Batch, value: string) => {
     setBatches(
       batches.map((b) =>
-        b.id === batchId ? { ...b, [field]: value, isClosed: field === "quantity" ? false : b.isClosed } : b,
+        b.id === batchId ? { ...b, [field]: value } : b,
       ),
     );
   };
