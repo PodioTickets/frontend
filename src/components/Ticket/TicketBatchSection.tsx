@@ -59,11 +59,9 @@ export function TicketBatchSection({
         const sold = batch.quantitySold ?? 0;
         // `batch.quantity` é o TOTAL do lote (o que vai para a API); o campo mostra e edita só o
         // que resta. Assim uma venda feita com a tela aberta não altera o total ao salvar.
-        // Lote encerrado pela ativação de um mais novo: a sobra não vende mais → 0. Segue editável
-        // (a data do outro lote pode estar errada); digitar limpa o `isClosed` no TicketForm.
-        const available = batch.isClosed
-          ? "0"
-          : sold > 0 && batch.quantity.trim() !== ""
+        // Vale também para lote encerrado: forçar 0 escondia o valor que o organizador salvou.
+        const available =
+          sold > 0 && batch.quantity.trim() !== ""
             ? String(Math.max(0, parseInt(batch.quantity, 10) - sold))
             : batch.quantity;
 
