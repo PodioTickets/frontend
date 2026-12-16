@@ -27,7 +27,6 @@ export default function PreviewEventPage() {
   const [authChecked, setAuthChecked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [event, setEvent] = useState<any>(null);
-  const [kits, setKits] = useState<any[]>([]);
 
   // Verificar autenticação
   useEffect(() => {
@@ -51,14 +50,6 @@ export default function PreviewEventPage() {
       try {
         const eventData = await organizerService.getEventById(formData.createdEventId);
         setEvent(eventData);
-
-        // Carregar kits
-        try {
-          const kitsData = await organizerService.getKits(formData.createdEventId);
-          setKits(kitsData.filter((kit: any) => kit.isActive));
-        } catch (error) {
-          console.error("Error loading kits:", error);
-        }
       } catch (error: any) {
         console.error("Error loading event:", error);
       } finally {
@@ -131,7 +122,6 @@ export default function PreviewEventPage() {
             event={event}
             eventTyped={eventTyped}
             topicSections={topicSections}
-            kits={kits}
           />
 
           {/* Action Button */}

@@ -5,7 +5,7 @@ import { DatePicker } from "@/components/DatePicker";
 import { Input } from "@/components/Input";
 import { Radio } from "@/components/Radio";
 import { TimePicker } from "@/components/TimePicker";
-import { Info, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import type { Batch } from "./TicketForm.types";
 import { findOverlappingBatchPeriod, parseLocalYmd } from "./TicketForm.utils";
 
@@ -59,7 +59,8 @@ export function TicketBatchSection({
         const sold = batch.quantitySold ?? 0;
         // `batch.quantity` é o TOTAL do lote (o que vai para a API); o campo mostra e edita só o
         // que resta. Assim uma venda feita com a tela aberta não altera o total ao salvar.
-        // Lote encerrado pela ativação de um mais novo: a sobra não vende mais → 0, sem edição.
+        // Lote encerrado pela ativação de um mais novo: a sobra não vende mais → 0. Segue editável
+        // (a data do outro lote pode estar errada); digitar limpa o `isClosed` no TicketForm.
         const available = batch.isClosed
           ? "0"
           : sold > 0 && batch.quantity.trim() !== ""
@@ -97,10 +98,9 @@ export function TicketBatchSection({
                   inputMode="numeric"
                   autoComplete="off"
                   value={available}
-                  disabled={batch.isClosed}
                   onChange={(e) => {
                     const v = e.target.value.replace(/\D/g, "");
-                    onBatchChange(batch.id, "quantity", v && sold > 0 ? String(parseInt(v, 10) + sold) : v);
+                    onBatchChange(batch.id, "quantity", v ? String(parseInt(v, 10) + sold) : v);
                     if (v) {
                       onClearFieldError(`batch_quantity_${batch.id}`);
                     }
@@ -119,7 +119,7 @@ export function TicketBatchSection({
                 )}
                 {sold >= 1 && (
                   <div className="flex items-start gap-1">
-                    <Info className="size-5 text-gray-11 shrink-0" />
+                    <span aria-hidden className="text-gray-11 text-base font-bold font-family-dm-sans leading-[1.3]">·</span>
                     <span className="text-gray-11 text-base font-normal font-family-dm-sans leading-[1.3]">
                       {sold} vaga{sold === 1 ? "" : "s"}{" "}
                       {sold === 1 ? "foi" : "foram"} vendida
@@ -162,7 +162,7 @@ export function TicketBatchSection({
             {index > 0 && (
               <div className="flex flex-col gap-2">
                 <p className="text-gray-12 text-sm font-family-dm-sans">
-                  Como este lote começa a ser vendido?
+                  Quando este lote começa a ser vendido?
                 </p>
                 <div className="flex gap-4">
                   <div className="flex items-center gap-2">
@@ -189,7 +189,7 @@ export function TicketBatchSection({
               </div>
             )}
 
-            {batch.startType === "date" && (
+            {index > 0 && batch.startType === "date" && (
               <div className="flex flex-col gap-6 md:flex-row md:gap-10">
                 <div className="flex flex-col gap-2 w-full md:w-max">
                   <label className="text-gray-12 text-sm font-family-dm-sans">

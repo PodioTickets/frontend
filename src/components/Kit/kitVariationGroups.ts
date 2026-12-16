@@ -40,13 +40,22 @@ export const SEM_INTERESSE_NAME = "Sem interesse";
 export const NEW_GROUP_NAME = "Nova variação";
 export const NEW_OPTION_NAME = "Nova opção";
 
-/** Tags da caixa "O que o participante vai escolher?" (Figma kit/átomo/tag-sugestão). */
-export const VARIATION_SUGGESTIONS: ReadonlyArray<{
+export interface VariationSuggestion {
   label: string;
   /** null = "Personalizar": cria "Nova variação" já em edição de nome. */
   groupName: string | null;
   options: string[];
-}> = [
+}
+
+/** Tags da caixa "O que o participante vai escolher?" (Figma kit/átomo/tag-sugestão). */
+export const VARIATION_SUGGESTIONS: ReadonlyArray<VariationSuggestion> = [
+  { label: "Tamanho da camisa", groupName: "Tamanho da camisa", options: ["Pequeno", "Médio", "Grande"] },
+  { label: "Cor da garrafa", groupName: "Cor da garrafa", options: ["Amarelo", "Vermelho", "Azul"] },
+  { label: "Personalizar", groupName: null, options: [] },
+];
+
+/** No produto o item já é o próprio produto: o nome fica curto ("Tamanho", "Cor"). */
+export const PRODUCT_VARIATION_SUGGESTIONS: ReadonlyArray<VariationSuggestion> = [
   { label: "Tamanho", groupName: "Tamanho", options: ["Pequeno", "Médio", "Grande"] },
   { label: "Cor", groupName: "Cor", options: ["Amarelo", "Vermelho", "Azul"] },
   { label: "Personalizar", groupName: null, options: [] },

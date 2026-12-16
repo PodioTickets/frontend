@@ -158,7 +158,8 @@ export class OrganizerCatalogService extends OrganizerReportingService {
     return response.data.templates;
   }
 
-  // Kit methods
+  // Kit methods — desativados em 16/12/2026: /api/v1/kits saiu do ar. Kit é produto com
+  // `isKit: true` (createProduct/updateProduct/deleteProduct).
   async createKit(eventId: string, data: CreateKitRequest): Promise<Kit> {
     const { data: response } = await this.apiClient.post<{ data: Kit }>(
       `/api/v1/kits/events/${eventId}`,

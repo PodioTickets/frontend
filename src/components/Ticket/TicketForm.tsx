@@ -47,6 +47,7 @@ import {
   unwrapSavedProductFromApi,
   isPersistedBatchId,
   findOverlappingBatchPeriod,
+  batchPeriodsKey,
   isBatchEndBeforeSaleStart,
   buildTicketFormSnapshot,
   sanitizeDistanceInput,
@@ -154,16 +155,10 @@ export function TicketForm({
   const [selectedGroupId, setSelectedGroupId] = useState(
     initialData?.selectedGroupId || initialGroupId || "",
   );
+  /** Períodos dos lotes como vieram da API (null = ingresso novo). */
+  const savedPeriodsRef = useRef<string | null>(null);
   const [batches, setBatches] = useState<Batch[]>(
     initialData?.batches || [defaultBatch],
-  );
-  const ticketBatchesTotalQuantity = useMemo(
-    () =>
-      batches.reduce((acc, b) => {
-        const n = parseInt(String(b.quantity).trim(), 10);
-        return acc + (Number.isFinite(n) ? n : 0);
-      }, 0),
-    [batches],
   );
   const [products, setProducts] = useState<ProductData[]>(
     initialData?.products || [],
@@ -257,6 +252,7 @@ export function TicketForm({
   const isDirty = formBaseline !== null && currentFormSnapshot !== formBaseline;
 
   const validateAndShowErrors = (): boolean => {
+    const checkPeriods = batchPeriodsKey(batches) !== savedPeriodsRef.current;
     const errors: Record<string, string> = {};
     if (!ticketName.trim()) errors.ticketName = "Nome é obrigatório";
     if (!selectedModality) errors.selectedModality = "Selecione uma modalidade";
@@ -264,10 +260,10 @@ export function TicketForm({
     if (batches.length === 0) {
       errors.batches = "Pelo menos um lote é obrigatório";
     } else {
-      batches.forEach((b) => {
+      batches.forEach((b, index) => {
         if (!String(b.quantity).trim()) errors[`batch_quantity_${b.id}`] = "Quantidade é obrigatória";
         if (!b.price.trim()) errors[`batch_price_${b.id}`] = "Preço é obrigatório";
-        if (b.startType === "date") {
+        if (checkPeriods && index > 0 && b.startType === "date") {
           if (!b.startDate?.trim()) errors[`batch_startDate_${b.id}`] = "Data de início é obrigatória";
           if (!b.startTime?.trim()) errors[`batch_startTime_${b.id}`] = "Horário de início é obrigatório";
           if (!b.endDate?.trim()) errors[`batch_endDate_${b.id}`] = "Data de término é obrigatória";
@@ -623,6 +619,7 @@ export function TicketForm({
                 endTime: b.endDate ? formatTimeBR(b.endDate) : undefined,
               };
             });
+            savedPeriodsRef.current = batchPeriodsKey(loadedBatches);
             setBatches(loadedBatches.length > 0 ? loadedBatches : [defaultBatch]);
           }
 
@@ -935,7 +932,11 @@ export function TicketForm({
   };
 
   const handleBatchChange = (batchId: string, field: keyof Batch, value: string) => {
-    setBatches(batches.map((b) => (b.id === batchId ? { ...b, [field]: value } : b)));
+    setBatches(
+      batches.map((b) =>
+        b.id === batchId ? { ...b, [field]: value, isClosed: field === "quantity" ? false : b.isClosed } : b,
+      ),
+    );
   };
 
   const handleBatchSalePeriodChange = (
@@ -994,7 +995,12 @@ export function TicketForm({
       return false;
     }
 
-    const batchWithInvalidPeriod = batches.findIndex(isBatchEndBeforeSaleStart);
+    // Datas como já estavam salvas não travam o resto da edição (ver `batchPeriodsKey`).
+    const checkPeriods = batchPeriodsKey(batches) !== savedPeriodsRef.current;
+
+    const batchWithInvalidPeriod = checkPeriods
+      ? batches.findIndex((b, index) => index > 0 && isBatchEndBeforeSaleStart(b))
+      : -1;
     if (batchWithInvalidPeriod !== -1) {
       toast.error(
         `No lote ${batchWithInvalidPeriod + 1}, a data de término da venda não pode ser anterior à data de início.`,
@@ -1002,7 +1008,7 @@ export function TicketForm({
       return false;
     }
 
-    const overlap = findOverlappingBatchPeriod(batches);
+    const overlap = checkPeriods ? findOverlappingBatchPeriod(batches) : null;
     if (overlap) {
       toast.error(
         `Os períodos dos lotes ${overlap[0] + 1} e ${overlap[1] + 1} se cruzam. Altere as datas de um deles.`,
@@ -1012,9 +1018,10 @@ export function TicketForm({
 
     // Backstop do minDate do picker: nenhum lote pode iniciar a venda antes do
     // início das inscrições (cobre drafts hidratados/edições fora do calendário).
-    if (saleStartMinDate) {
+    if (checkPeriods && saleStartMinDate) {
       const batchBeforeRegistration = batches.findIndex(
-        (b) =>
+        (b, index) =>
+          index > 0 &&
           b.startType === "date" &&
           !!b.startDate?.trim() &&
           isIsoDateStrictlyBefore(b.startDate.trim(), saleStartMinDate),
@@ -1065,7 +1072,7 @@ export function TicketForm({
           : (isEdit ? null : undefined),
         hasKit: hasKit || false,
         productIds: products.map((p) => p.productId),
-        batches: batches.map((b) => {
+        batches: batches.map((b, index) => {
           const priceString = b.price.replace(/[^\d,]/g, "").replace(",", ".");
           const priceInCents = Math.round((parseFloat(priceString) || 0) * 100);
           const triggerType = b.startType === "previous" ? "AFTER_PREVIOUS_SOLD_OUT" : "BY_TIME";
@@ -1073,11 +1080,12 @@ export function TicketForm({
           // inscrição do evento. Sem o `Z`, `new Date(...)` no backend usa o fuso LOCAL
           // do servidor e desloca +3h no save (num servidor em America/Sao_Paulo),
           // fazendo o lote abrir/fechar na hora errada. Ver createEventDraftSync.
+          // Lote 1 não tem datas: vai sem elas, e o back limpa as que existirem no banco.
           const startDate =
-            b.startType === "date" && b.startDate
+            index > 0 && b.startType === "date" && b.startDate
               ? `${b.startDate}T${b.startTime || "00:00"}:00.000Z`
               : undefined;
-          const endDate = b.endDate ? `${b.endDate}T${b.endTime || "23:59"}:59.999Z` : undefined;
+          const endDate = index > 0 && b.endDate ? `${b.endDate}T${b.endTime || "23:59"}:59.999Z` : undefined;
           const base = {
             quantity: parseInt(b.quantity, 10) || 0,
             price: priceInCents,
@@ -1516,7 +1524,6 @@ export function TicketForm({
               eventId={eventId}
               ticketName={ticketName}
               selectedGroupLabel={selectedGroupLabel || ""}
-              ticketBatchesTotalQuantity={ticketBatchesTotalQuantity}
               openCreateProductModal={openCreateProductModal}
               openAddExistingProductsModal={openAddExistingProductsModal}
               readOnly={readOnly}
