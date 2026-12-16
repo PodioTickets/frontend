@@ -24,7 +24,6 @@ export default function EditFlowEventPreviewPage() {
   const [authChecked, setAuthChecked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [event, setEvent] = useState<Record<string, unknown> | null>(null);
-  const [kits, setKits] = useState<Record<string, unknown>[]>([]);
 
   useEffect(() => {
     const hasToken = userService.isAuthenticated();
@@ -46,17 +45,6 @@ export default function EditFlowEventPreviewPage() {
       try {
         const eventData = await organizerService.getEventById(eventId);
         setEvent(eventData as unknown as Record<string, unknown>);
-
-        try {
-          const kitsData = await organizerService.getKits(eventId);
-          setKits(
-            (kitsData as unknown as Record<string, unknown>[]).filter(
-              (kit) => kit.isActive === true,
-            ),
-          );
-        } catch (error) {
-          console.error("Error loading kits:", error);
-        }
       } catch (error: unknown) {
         console.error("Error loading event:", error);
       } finally {
@@ -130,7 +118,6 @@ export default function EditFlowEventPreviewPage() {
               event={{ bannerUrl, name: eventName, city, state, googleMapsLink, regulationUrl }}
               eventTyped={eventTyped}
               topicSections={topicSections}
-              kits={kits}
             />
           </div>
 

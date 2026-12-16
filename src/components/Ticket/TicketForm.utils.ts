@@ -70,13 +70,13 @@ export function getBatchSalePeriodBounds(
 
 /**
  * Dois lotes por data com períodos que se cruzam — não pode (regra do usuário 15/12; o back
- * valida igual em `batch-active.util`). Encostar pode: um termina 12:00 e o outro começa
+ * valida igual em `batch-active.util`). O lote 1 não tem período e fica de fora. Encostar pode: um termina 12:00 e o outro começa
  * 12:00 (por isso o término perde os 59s). Retorna os índices do 1º par ou null.
  */
 export function findOverlappingBatchPeriod(batches: Batch[]): [number, number] | null {
   const periods = batches.map(getBatchSalePeriodBounds);
-  for (let j = 1; j < periods.length; j++) {
-    for (let i = 0; i < j; i++) {
+  for (let j = 2; j < periods.length; j++) {
+    for (let i = 1; i < j; i++) {
       const a = periods[i];
       const b = periods[j];
       if (!a || !b) continue;
@@ -84,6 +84,16 @@ export function findOverlappingBatchPeriod(batches: Batch[]): [number, number] |
     }
   }
   return null;
+}
+
+/**
+ * Períodos dos lotes (menos o 1, que não tem datas). Iguais aos salvos → as datas não são
+ * revalidadas: um ingresso antigo com data incorreta ainda precisa poder mudar as vagas.
+ */
+export function batchPeriodsKey(batches: Batch[]): string {
+  return JSON.stringify(
+    batches.slice(1).map((b) => [b.id, b.startType, b.startDate || "", b.startTime || "", b.endDate || "", b.endTime || ""]),
+  );
 }
 
 export function isBatchEndBeforeSaleStart(batch: Batch): boolean {

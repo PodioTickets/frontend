@@ -1,51 +1,46 @@
 "use client";
 
-import { type ComponentProps } from "react";
 import { cn } from "@/utils/cn";
 import { Radio } from "@/components/Radio";
 import { ImageWithInitialFallback } from "@/components/ImageWithInitialFallback";
 import { ArrowButton } from "../ArrowButton";
 import { Dropdown } from "../Dropdown";
 import { CalendarIcon } from "../Icons/CalendarIcon";
+import type { KitVariationGroup } from "../Kit/kitVariationGroups";
 
 /**
  * Coluna direita do `CreateProductModal`: configuração de edição da variação pelo
  * comprador (radios + prazo) e a prévia do card do produto (imagem/nome/preço +
- * dropdown de variações). Apresentacional — todo o estado vem por props.
+ * um dropdown por variação). Apresentacional — todo o estado vem por props.
  * Extraído no Bloco 3 (Fase 5).
  */
 export function ProductPreview({
   isIncludedInTicket,
-  hasVariations,
+  groups,
   buyerCanEditVariation,
   setBuyerCanEditVariation,
   variationChangeDeadlineDays,
   setVariationChangeDeadlineDays,
   variationDeadlineDateLabel,
-  productPreviewDropdownOptions,
   productImages,
   primaryImageIndex,
   productName,
   basePrice,
-  variationTypeName,
 }: {
   isIncludedInTicket: boolean;
-  /** Sem variação não há o que o comprador alterar depois da compra. */
-  hasVariations: boolean;
+  /** Vazio = sem variação: nada a escolher nem a alterar depois da compra. */
+  groups: KitVariationGroup[];
   buyerCanEditVariation: boolean;
   setBuyerCanEditVariation: (v: boolean) => void;
   variationChangeDeadlineDays: string;
   setVariationChangeDeadlineDays: (v: string) => void;
   variationDeadlineDateLabel: string | null;
-  productPreviewDropdownOptions: NonNullable<
-    ComponentProps<typeof Dropdown>["options"]
-  >;
   productImages: string[];
   primaryImageIndex: number;
   productName: string;
   basePrice: string;
-  variationTypeName: string;
 }) {
+  const hasVariations = groups.length > 0;
   return (
     <div className="flex w-full shrink-0 flex-col gap-4 md:sticky md:top-5">
       <div className="flex w-full flex-col gap-3 md:gap-5">
@@ -141,7 +136,7 @@ export function ProductPreview({
         <div
           className={cn(
             "flex items-center gap-3 p-4",
-            productPreviewDropdownOptions.length > 0 && "border-b border-gray-6",
+            hasVariations && "border-b border-gray-6",
           )}
         >
           <div className="relative size-[100px] shrink-0 overflow-hidden rounded border border-gray-6 bg-gray-3">
@@ -170,33 +165,30 @@ export function ProductPreview({
             )}
           </div>
         </div>
-        {productPreviewDropdownOptions.length > 0 ? (
-          <div className="p-4">
-            <p className="mb-2 text-base text-gray-12">
-              {/* Com nome: usa o texto do organizador como título
-                  (ex.: "Escolha o tamanho da camisa"). Vazio: rótulo
-                  padrão "Escolha a variação". */}
-              {variationTypeName.trim() || "Escolha a variação"}
-            </p>
-            <Dropdown
-              options={productPreviewDropdownOptions}
-              menuInPortal
-              position="bottom"
-              align="start"
-              width="w-full"
-              maxHeight="max-h-[200px]"
-              trigger={(isOpen: boolean) => (
-                <div className="flex h-12 w-full cursor-pointer items-center justify-between rounded-lg border border-gray-6 px-3 py-4 transition-colors hover:border-gray-8">
-                  <p className="text-base text-gray-11">
-                    <span className="">Selecione a opção
-                    </span>
-                  </p>
-                  <ArrowButton isOpen={isOpen} />
-                </div>
-              )}
-            />
+        {hasVariations && (
+          <div className="flex flex-col gap-4 p-4">
+            {groups.map((group) => (
+              <div key={group.key}>
+                {/* O nome da variação é a pergunta que o participante vê. */}
+                <p className="mb-2 text-base text-gray-12">{group.name}</p>
+                <Dropdown
+                  options={group.options.map((o) => ({ id: o.key, label: o.name }))}
+                  menuInPortal
+                  position="bottom"
+                  align="start"
+                  width="w-full"
+                  maxHeight="max-h-[200px]"
+                  trigger={(isOpen: boolean) => (
+                    <div className="flex h-12 w-full cursor-pointer items-center justify-between rounded-lg border border-gray-6 px-3 py-4 transition-colors hover:border-gray-8">
+                      <p className="text-base text-gray-11">Selecione a opção</p>
+                      <ArrowButton isOpen={isOpen} />
+                    </div>
+                  )}
+                />
+              </div>
+            ))}
           </div>
-        ) : null}
+        )}
       </div>
     </div>
   );

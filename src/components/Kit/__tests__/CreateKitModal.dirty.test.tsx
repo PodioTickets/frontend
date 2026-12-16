@@ -48,7 +48,7 @@ describe("CreateKitModal — Salvar alterações", () => {
     const variacao = () => screen.getByRole("radiogroup", { name: "Algum item deste kit possui variação?" });
     expect(save).toBeDisabled();
     fireEvent.click(within(variacao()).getByLabelText("Sim"));
-    fireEvent.click(screen.getByRole("button", { name: "Tamanho" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tamanho da camisa" }));
     expect(save).not.toBeDisabled();
     fireEvent.click(within(variacao()).getByLabelText("Não"));
     expect(save).toBeDisabled();

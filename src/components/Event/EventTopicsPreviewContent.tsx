@@ -8,7 +8,6 @@ import {
   EventPublicInfoCardDesktop,
   EventPublicInfoCardMobile,
 } from "@/components/Event/EventPublicInfoCard";
-import { TopicsPreviewKitsSection } from "@/components/Event/TopicsPreviewKitsSection";
 import type { Event } from "@/interfaces/event";
 
 /**
@@ -42,12 +41,10 @@ export function EventTopicsPreviewContent({
   event,
   eventTyped,
   topicSections,
-  kits,
 }: {
   event: PreviewEventLike | null;
   eventTyped: Event | null;
   topicSections: PreviewTopicSection[];
-  kits: readonly { description?: unknown; imageUrl?: unknown; name?: unknown }[];
 }) {
   // "Denunciar evento" (desabilitado) e "Compartilhar" vêm do próprio card
   // (EventPublicInfoCard → ShareAndReport), já apagados via mutedPreview.
@@ -128,9 +125,6 @@ export function EventTopicsPreviewContent({
             </>
           )}
 
-          {/* Kits (exclusivo da prévia). */}
-          <TopicsPreviewKitsSection kits={kits} />
-
           {/* Mapa — `h2 text-base`, igual ao cliente (mobile). */}
           {event?.city && event?.state && (
             <div className="my-4">
@@ -200,9 +194,6 @@ export function EventTopicsPreviewContent({
               <div className="h-px w-full bg-gray-6" />
             </>
           )}
-
-          {/* Kits (exclusivo da prévia). */}
-          <TopicsPreviewKitsSection kits={kits} />
 
           {/* Mapa */}
           {event?.city && event?.state && (

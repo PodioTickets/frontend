@@ -23,7 +23,6 @@ export default function ReviewTopicsPreviewPage() {
   const [authChecked, setAuthChecked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [event, setEvent] = useState<Record<string, unknown> | null>(null);
-  const [kits, setKits] = useState<Record<string, unknown>[]>([]);
 
   useEffect(() => {
     if (!userService.isAuthenticated()) { router.push("/admin/login"); return; }
@@ -38,10 +37,6 @@ export default function ReviewTopicsPreviewPage() {
       try {
         const eventData = await organizerService.getEventById(eventId);
         setEvent(eventData as unknown as Record<string, unknown>);
-        try {
-          const kitsData = await organizerService.getKits(eventId);
-          setKits((kitsData as unknown as Record<string, unknown>[]).filter((kit) => kit.isActive === true));
-        } catch { /* ok */ }
       } catch { /* ok */ } finally {
         setLoading(false);
       }
@@ -91,7 +86,6 @@ export default function ReviewTopicsPreviewPage() {
               event={{ bannerUrl, name: eventName, city, state, googleMapsLink, regulationUrl }}
               eventTyped={eventTyped}
               topicSections={topicSections}
-              kits={kits}
             />
           </div>
 

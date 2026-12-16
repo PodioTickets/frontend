@@ -43,17 +43,19 @@ describe("TicketBatchSection — vagas disponíveis", () => {
     expect(onBatchChange).toHaveBeenLastCalledWith("a", "quantity", "50");
   });
 
-  it("lote encerrado pela ativação de um mais novo mostra 0 e não edita", () => {
-    setup([{ id: "a", quantity: "100", quantitySold: 10, isClosed: true, price: "R$10,00", startType: "date" }]);
+  it("lote encerrado pela ativação de um mais novo mostra 0, mas segue editável", () => {
+    const onBatchChange = setup([{ id: "a", quantity: "100", quantitySold: 10, isClosed: true, price: "R$10,00", startType: "date" }]);
     const input = screen.getByPlaceholderText("Ex: 500");
     expect(input).toHaveValue("0");
-    expect(input).toBeDisabled();
+    fireEvent.change(input, { target: { value: "05" } });
+    expect(onBatchChange).toHaveBeenLastCalledWith("a", "quantity", "15");
   });
 
   it("horário vazio aparece como --:-- e o erro fica embaixo do campo", () => {
-    setup([{ id: "a", quantity: "10", price: "R$10,00", startType: "date", startDate: "2030-01-01", endDate: "2030-01-10" }], {
-      batch_startTime_a: "Horário de início é obrigatório",
-      batch_endTime_a: "Horário de término é obrigatório",
+    const base = { quantity: "10", price: "R$10,00", startType: "date" as const };
+    setup([{ ...base, id: "a" }, { ...base, id: "b", startDate: "2030-01-01", endDate: "2030-01-10" }], {
+      batch_startTime_b: "Horário de início é obrigatório",
+      batch_endTime_b: "Horário de término é obrigatório",
     });
     expect(screen.getAllByText("--:--")).toHaveLength(2);
     expect(screen.getByText("Horário de início é obrigatório")).toBeInTheDocument();
@@ -63,17 +65,19 @@ describe("TicketBatchSection — vagas disponíveis", () => {
   it("avisa no lote cujo período cruza com outro", () => {
     const base = { quantity: "10", price: "R$10,00", startType: "date" as const };
     setup([
-      { ...base, id: "a", startDate: "2030-01-01", endDate: "2030-01-10" },
-      { ...base, id: "b", startDate: "2030-01-05", endDate: "2030-01-20" },
+      { ...base, id: "a" },
+      { ...base, id: "b", startDate: "2030-01-01", endDate: "2030-01-10" },
+      { ...base, id: "c", startDate: "2030-01-05", endDate: "2030-01-20" },
     ]);
-    expect(screen.getByText(/se cruza com o do lote 1/)).toBeInTheDocument();
+    expect(screen.getByText(/se cruza com o do lote 2/)).toBeInTheDocument();
   });
 
-  it("lote 1 mostra início e término; 'ao esgotar o anterior' não", () => {
+  it("só lote por data a partir do 2 mostra início e término", () => {
     const base = { quantity: "10", price: "R$10,00" };
     setup([
       { ...base, id: "a", startType: "date" },
-      { ...base, id: "b", startType: "previous" },
+      { ...base, id: "b", startType: "date" },
+      { ...base, id: "c", startType: "previous" },
     ]);
     expect(screen.getAllByText("Data de início")).toHaveLength(1);
     expect(screen.getAllByText("Data de Término")).toHaveLength(1);

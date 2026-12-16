@@ -1,27 +1,8 @@
-import type { ProductVariation } from "@/components/Product/CreateProductModal.types";
-
 /**
  * Lógica PURA do formulário de produto (extraída do `CreateProductModal` no
  * Bloco 3). Sem React, sem toast, sem I/O → testável isoladamente. O componente
  * mantém os efeitos colaterais (toast/estado) e delega as regras pra cá.
  */
-
-/**
- * Limite (`stock`) a enviar pro backend a partir do estoque RESTANTE editável.
- * O backend reconcilia o restante por DELTA do limite — então preservamos vendas
- * E holds aplicando ao limite persistido o MESMO delta que o organizador aplicou
- * ao restante:  novoLimite = limitePersistido + (restanteAtual − restanteOriginal).
- * Variação nova (sem snapshot): limite = restante digitado (sem vendas/holds).
- * Nunca abaixo de 0.
- */
-export function variationStockToPersist(v: ProductVariation): number {
-  const remaining = parseInt(v.stock, 10) || 0;
-  if (v.persistedStock == null || v.persistedAvailable == null) {
-    return Math.max(0, remaining);
-  }
-  const delta = remaining - v.persistedAvailable;
-  return Math.max(0, v.persistedStock + delta);
-}
 
 export function categoryLabelFromTicket(t: Record<string, unknown>): string {
   const nested = t.category as { name?: string } | undefined;
@@ -65,11 +46,6 @@ export function buyerVariationEditStateFromApiProduct(
     return { allowed: true, deadlineDays: String(n) };
   }
   return { allowed: true, deadlineDays: "30" };
-}
-
-/** Nome do tipo de variação: só letras, números e espaços (sem . , - etc.). */
-export function sanitizeVariationTypeLabelInput(value: string): string {
-  return value.replace(/[^\p{L}\p{N}\s]/gu, "");
 }
 
 /** Valor em reais a partir do texto "10,50" / "0,00". */
@@ -116,11 +92,7 @@ export function maskPriceInputFromDigits(value: string): string {
 
 export interface ValidateProductFormInput {
   productName: string;
-  /** "Este produto possui alguma variação?" — `false` dispensa as regras de variação/estoque. */
-  hasVariations: boolean;
-  variations: ProductVariation[];
   eventId: string | null | undefined;
-  productHoldsStock: boolean;
   isIncludedInTicket: boolean;
   basePrice: string;
 }
@@ -131,21 +103,14 @@ export type ProductFormValidation =
 
 /**
  * Regras de validação do produto antes de salvar (espelha o `validateBeforeSave`
- * original, na MESMA ordem). Pura: retorna `{ ok }` ou `{ ok:false, message }` —
+ * original, na MESMA ordem). Variações são validadas à parte (`validateGroups`, igual ao kit). Pura: retorna `{ ok }` ou `{ ok:false, message }` —
  * quem exibe o toast e aborta é o componente. O guard de "ainda carregando"
  * (sem mensagem) permanece no componente, antes desta chamada.
  */
 export function validateProductForm(
   input: ValidateProductFormInput,
 ): ProductFormValidation {
-  const {
-    productName,
-    hasVariations,
-    eventId,
-    productHoldsStock,
-    isIncludedInTicket,
-    basePrice,
-  } = input;
+  const { productName, eventId, isIncludedInTicket, basePrice } = input;
 
   if (!productName.trim()) {
     return { ok: false, message: "Digite o nome do produto" };
@@ -157,45 +122,8 @@ export function validateProductForm(
     };
   }
 
-  // Sem variação: nenhuma linha de variação vai para o backend (`variationGroups: []`).
-  const variations = hasVariations ? input.variations : [];
-
-  const hasMinVariations = variations.some((v) => v.name.trim());
-  if (hasVariations && !hasMinVariations) {
-    return { ok: false, message: "Preencha o nome de pelo menos uma variação" };
-  }
-
-  // Nomes de variação únicos (trim + case-insensitive pt-BR).
-  const seenVariationNames = new Set<string>();
-  for (const v of variations) {
-    const trimmed = v.name.trim();
-    if (!trimmed) continue;
-    const key = trimmed.toLocaleLowerCase("pt-BR");
-    if (seenVariationNames.has(key)) {
-      return {
-        ok: false,
-        message: `Variação duplicada: "${trimmed}". Cada variação deve ter um nome único.`,
-      };
-    }
-    seenVariationNames.add(key);
-  }
-
   if (!eventId) {
     return { ok: false, message: "Evento não encontrado" };
-  }
-
-  // Todo produto segura estoque: o campo é o estoque RESTANTE; o total
-  // (restante + vendidas) precisa ser > 0.
-  if (productHoldsStock) {
-    for (const v of variations) {
-      if (!v.name.trim()) continue;
-      if (variationStockToPersist(v) <= 0) {
-        return {
-          ok: false,
-          message: `Informe um estoque maior que zero para a variação "${v.name.trim()}".`,
-        };
-      }
-    }
   }
 
   if (!isIncludedInTicket && parsePriceReais(basePrice) <= 0) {

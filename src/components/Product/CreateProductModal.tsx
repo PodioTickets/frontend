@@ -31,32 +31,27 @@ import { InfoIcon } from "../Icons/InfoIcon";
 import { CalendarIcon } from "../Icons/CalendarIcon";
 import { LoadingAnimation } from "@/components/Loading";
 import { cn } from "@/utils/cn";
-import { isSemInteresseVariation } from "@/utils/semInteresseVariation";
 import { useEvent } from "@/hooks/useEvent";
 import { formatDateBR, toUtcDate } from "@/utils/datetimeBR";
 import {
-  variationStockToPersist,
   categoryLabelFromTicket,
   buyerVariationEditStateFromApiProduct,
-  sanitizeVariationTypeLabelInput,
   parsePriceReais,
   formatPriceFromApi,
-  variationHasMeaningfulSpecificPrice,
   maskPriceInputFromDigits as formatPrice,
   validateProductForm,
 } from "@/lib/productValidation";
-import type {
-  ProductVariation,
-  LinkedTicketListItem,
-  MobileVariationDraft,
-} from "@/components/Product/CreateProductModal.types";
+import {
+  groupsFromApiProduct,
+  validateGroups,
+  variationGroupsPayload,
+  type KitVariationGroup,
+} from "@/components/Kit/kitVariationGroups";
+import { KitVariationsSection } from "@/components/Kit/KitVariationsSection";
 import { useProductLinkedTickets } from "@/components/Product/useProductLinkedTickets";
 import { useProductImageUpload } from "@/components/Product/useProductImageUpload";
 import { ProductLinkedTicketsConfirmDialog } from "@/components/Product/ProductLinkedTicketsConfirmDialog";
-import { useProductVariations } from "@/components/Product/useProductVariations";
 import { ProductPreview } from "@/components/Product/ProductPreview";
-import { ProductVariationMobileSheets } from "@/components/Product/ProductVariationMobileSheets";
-import { ProductVariations } from "@/components/Product/ProductVariations";
 
 /** Fotos do produto/kit: formatos e tamanho aceitos, e o erro que os explica. */
 const PRODUCT_IMAGE_ACCEPT = "image/jpeg,image/jpg,image/png";
@@ -101,33 +96,13 @@ export function CreateProductModal() {
   } = useProductImageUpload();
   const [isIncludedInTicket, setIsIncludedInTicket] = useState(true);
   const [basePrice, setBasePrice] = useState("");
-  const [variationTypeName, setVariationTypeName] = useState("");
-  const {
-    variations,
-    setVariations,
-    defaultVariationStockFromBatches,
-    mobileMoreMenuVariationId,
-    setMobileMoreMenuVariationId,
-    mobileVariationDraft,
-    setMobileVariationDraft,
-    mobileVariationDraftError,
-    setMobileVariationDraftError,
-    handleAddVariation,
-    handleRemoveVariation,
-    handleVariationChange,
-    handlePriceChange,
-    openMobileEditVariation,
-    openMobileAddVariation,
-    closeMobileVariationDraft,
-    handleMobileDraftPriceChange,
-    saveMobileVariationDraft,
-    handleMobileRemoveVariation,
-  } = useProductVariations({
-    ticketBatchesTotalQuantity: data?.ticketBatchesTotalQuantity,
-  });
+  /** Variações: mesmo formato e mesma seção do kit (várias, sem preço por opção). */
+  const [groups, setGroups] = useState<KitVariationGroup[]>([]);
+  /** Erros de variação só depois de tentar salvar (igual ao kit). */
+  const [showGroupErrors, setShowGroupErrors] = useState(false);
   const [isRequired, setIsRequired] = useState(true);
   /** "Este produto possui alguma variação?" (igual ao kit). "Não" esconde a lista e salva `variationGroups: []`. */
-  const [hasVariations, setHasVariations] = useState(true);
+  const [hasVariations, setHasVariations] = useState(false);
   const [buyerCanEditVariation, setBuyerCanEditVariation] = useState(false);
   const [variationChangeDeadlineDays, setVariationChangeDeadlineDays] =
     useState("30");
@@ -143,13 +118,6 @@ export function CreateProductModal() {
   const [productFormBaseline, setProductFormBaseline] = useState<string | null>(
     null,
   );
-  /** Variação «Sem interesse» criada pelo backend: não exibimos ao organizador, mas reenviamos no PATCH se o produto continuar fora do ingresso. */
-  const organizerHiddenSemInteresseRef = useRef<ProductVariation | null>(null);
-
-  // ─── Mobile-only: bottom sheets para edição/criação de variação (Figma 3428:160661 + 3428:161019) ───
-  // Mobile não edita inputs inline — abre bottom sheet "Mais opções" (Editar/Remover)
-  // que por sua vez abre "Editar/Adicionar variação" com inputs nome/preço/estoque.
-
   const isEditing = data?.productId !== undefined;
   const isReadOnly = data?.readOnly === true;
   const eventId = data?.eventId;
@@ -172,47 +140,8 @@ export function CreateProductModal() {
     return formatDateBR(limit, { day: "numeric", month: "long", year: "numeric" });
   }, [modalEvent?.eventDate, variationChangeDeadlineDays]);
 
-  /** Estoque inicial de cada variação nova: soma das vagas de todos os lotes do ingresso (vem do modal). */
-
-  const filledVariationsCount = variations.filter((v) => v.name.trim()).length;
-  /** Criar e editar: no mínimo 1 nome de variação preenchido. */
-  const hasMinVariations = filledVariationsCount >= 1;
-
-  /**
-   * Coluna "Total vendidos": só aparece quando há venda real (`soldCount > 0`)
-   * em ALGUMA variação. Sem nenhuma venda (criação, ou edição de produto que
-   * ainda não vendeu) a coluna fica oculta.
-   */
-  const showSoldColumn = variations.some((v) => (v.soldCount ?? 0) > 0);
-
-  /**
-   * Política atual (espelha `holdsStock` do backend): TODO produto segura o
-   * próprio estoque da variação — inclusive incluso+obrigatório. Por isso a
-   * coluna de Estoque aparece SEMPRE e o estoque é exigido (> 0) na validação.
-   * (Antes incluso+obrigatório era gated só pela vaga do ingresso e a coluna
-   * ficava oculta; agora o organizador pode limitar o item independentemente.)
-   */
-  const productHoldsStock = true;
-
-  /**
-   * Primeiro nome de variação duplicado (trim + case-insensitive pt-BR), ou
-   * null se todos são únicos. Detecção em tempo real para o erro inline abaixo
-   * da lista — espelha a regra do `validateBeforeSave` (que só avisa via toast
-   * no save). Plain const (React Compiler memoiza) — evita o lint de
-   * `preserve-manual-memoization` com função local.
-   */
-  const duplicateVariationName: string | null = (() => {
-    const seen = new Set<string>();
-    for (const v of variations) {
-      const trimmed = v.name.trim();
-      if (!trimmed) continue;
-      const key = trimmed.toLocaleLowerCase("pt-BR");
-      if (seen.has(key)) return trimmed;
-      seen.add(key);
-    }
-    return null;
-  })();
-
+  const activeGroups = hasVariations ? groups : [];
+  const groupErrors = showGroupErrors ? validateGroups(activeGroups) : {};
 
   /** Produto não incluso: preço base obrigatório e > 0. */
   const basePriceInvalidNotIncluded =
@@ -220,96 +149,24 @@ export function CreateProductModal() {
 
 
 
-  /** Alguma variação com preço específico realmente diferente de zero. */
-  const anyVariationHasSpecificPrice = useMemo(
-    () => variations.some((v) => variationHasMeaningfulSpecificPrice(v.price)),
-    [variations],
-  );
-
-  /**
-   * Prévia do dropdown (espelha `previewVariationListPriceLabelForProduct` do checkout):
-   *  - Sem nenhum preço específico (> 0): não exibe preço.
-   *  - Variação COM preço específico: mostra o valor cheio (TOTAL absoluto, não
-   *    subtrai a base) — variação 30 → mostra 30, tanto incluso quanto não.
-   *  - Variação SEM preço específico (mas outras têm): incluso não mostra preço
-   *    (base já paga no ingresso); não incluso mostra a base.
-   */
-  const previewVariationListPriceLabel = useCallback(
-    (variationPriceStr: string): string | undefined => {
-      // Produto incluso → nunca exibe preço (grátis no ingresso).
-      if (isIncludedInTicket) {
-        return undefined;
-      }
-      if (!anyVariationHasSpecificPrice) {
-        return undefined;
-      }
-      const fmt = (n: number) =>
-        n.toLocaleString("pt-BR", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        });
-      if (!variationHasMeaningfulSpecificPrice(variationPriceStr)) {
-        const base = parseFloat(String(basePrice || "0").replace(",", ".")) || 0;
-        return `R$ ${fmt(base)}`;
-      }
-      const v =
-        parseFloat(String(variationPriceStr || "0").replace(",", ".")) || 0;
-      return `R$ ${fmt(v)}`;
-    },
-    [anyVariationHasSpecificPrice, basePrice, isIncludedInTicket],
-  );
-
-  /** Prévia do comprador: não lista opt-out «sem interesse» (existe só no fluxo interno/checkout). */
-  const productPreviewDropdownOptions = useMemo(() => {
-    if (!hasVariations) return [];
-    return variations
-      .filter((v) => !isSemInteresseVariation({ name: v.name }))
-      .map((variation) => ({
-        id: variation.id,
-        label: variation.name.trim() || "Variação",
-        suffix: previewVariationListPriceLabel(variation.price),
-      }));
-  }, [hasVariations, variations, previewVariationListPriceLabel]);
-
-  const productFormSnapshot = useMemo(
-    () =>
-      JSON.stringify({
-        productName: productName.trim(),
-        productImages,
-        primaryImageIndex,
-        isIncludedInTicket,
-        isRequired,
-        basePrice,
-        hasVariations,
-        variationTypeName: variationTypeName.trim(),
-        buyerCanEditVariation,
-        variationChangeDeadlineDays,
-        variations: variations.map((v) => ({
-          name: v.name.trim(),
-          price: v.price,
-          stock: v.stock,
-        })),
-      }),
-    [
-      productName,
-      productImages,
-      primaryImageIndex,
-      isIncludedInTicket,
-      isRequired,
-      basePrice,
-      hasVariations,
-      variationTypeName,
-      buyerCanEditVariation,
-      variationChangeDeadlineDays,
-      variations,
-    ],
-  );
+  const productFormSnapshot = JSON.stringify({
+    productName: productName.trim(),
+    productImages,
+    primaryImageIndex,
+    isIncludedInTicket,
+    isRequired,
+    basePrice,
+    // Só o que vai no payload: variação desligada descarta os grupos.
+    groups: activeGroups.map((g) => [g.name, g.options.map((o) => [o.name, o.stockLimited, o.available])]),
+    buyerCanEditVariation,
+    variationChangeDeadlineDays,
+  });
 
   const isProductFormDirty =
     productFormBaseline !== null && productFormSnapshot !== productFormBaseline;
 
   const hydrateFormFromProduct = useCallback(
-    (p: unknown, emptyVariationsStockFallback: string) => {
+    (p: unknown) => {
       const rec = p && typeof p === "object" ? (p as Record<string, unknown>) : {};
       setProductName(String(rec.name ?? ""));
       const imgs = Array.isArray(rec.images) ? rec.images.filter((i: unknown) => typeof i === "string") : [];
@@ -326,110 +183,9 @@ export function CreateProductModal() {
         ),
       );
       setIsRequired(rec.isRequired !== false);
-      setVariationTypeName(
-        sanitizeVariationTypeLabelInput(
-          String(rec.variationType ?? rec.variation_type ?? ""),
-        ),
-      );
-      const rawVars = rec.variations;
-      /* O backend pode devolver as variações em ordem diferente da criação
-       * (ex.: `createdAt DESC`), invertendo p,m,g → g,m,p ao reabrir o modal.
-       * Ordenação preferindo `sortOrder` (índice persistido no save — contrato
-       * pedido ao backend) e caindo pro `createdAt` ASC enquanto o backend não
-       * expõe o `sortOrder`. Sort ESTÁVEL: sem nenhuma das chaves mantém a
-       * ordem que a API devolveu — nunca piora. */
-      const variationSortOrder = (v: unknown): number | null => {
-        const r = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
-        const s = r.sortOrder ?? r.sort_order;
-        const n = typeof s === "number" ? s : typeof s === "string" ? Number(s) : NaN;
-        return Number.isFinite(n) ? n : null;
-      };
-      const variationCreatedAtMs = (v: unknown): number | null => {
-        const r = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
-        const c = r.createdAt ?? r.created_at;
-        const ms =
-          typeof c === "string" || typeof c === "number" ? new Date(c).getTime() : NaN;
-        return Number.isNaN(ms) ? null : ms;
-      };
-      const vars = (Array.isArray(rawVars) ? [...rawVars] : []).sort((a, b) => {
-        const sa = variationSortOrder(a);
-        const sb = variationSortOrder(b);
-        if (sa !== null && sb !== null) return sa - sb;
-        const ta = variationCreatedAtMs(a);
-        const tb = variationCreatedAtMs(b);
-        if (ta !== null && tb !== null) return ta - tb;
-        return 0;
-      });
-      organizerHiddenSemInteresseRef.current = null;
-      if (vars.length === 0) {
-        setHasVariations(false);
-        setVariations([
-          {
-            id: `${Date.now()}-a`,
-            name: "Padrão",
-            price: "",
-            stock: emptyVariationsStockFallback,
-          },
-        ]);
-      } else {
-        const mapped: ProductVariation[] = vars.map(
-          (v: unknown, i: number) => {
-            const row =
-              v && typeof v === "object" ? (v as Record<string, unknown>) : {};
-            // Inteiro de campo da API (camelCase/snake_case); null se ausente.
-            const toApiInt = (val: unknown): number | undefined => {
-              if (val == null || val === "") return undefined;
-              const n = typeof val === "number" ? val : parseInt(String(val), 10);
-              return Number.isFinite(n) ? n : undefined;
-            };
-            return {
-              id: String(row.id ?? `v-${Date.now()}-${i}`),
-              name: String(row.name ?? row.variation_name ?? ""),
-              price: formatPriceFromApi(
-                (row.price ?? row.unit_price) as number | string | undefined,
-              ),
-              // Campo de estoque UNIFICADO = restante disponível
-              // (`availableStock`). O "total" deixou de existir na UI; o limite
-              // é derivado no save (restante + vendidas). Fallback ao limite
-              // (`stock`) p/ respostas legadas sem `availableStock`.
-              stock:
-                row.availableStock != null
-                  ? String(row.availableStock)
-                  : row.available_stock != null
-                    ? String(row.available_stock)
-                    : row.stock != null
-                      ? String(row.stock)
-                      : row.quantity != null
-                        ? String(row.quantity)
-                        : "",
-              persistedStock: toApiInt(row.stock ?? row.quantity),
-              persistedAvailable: toApiInt(row.availableStock ?? row.available_stock),
-              soldCount: toApiInt(row.soldCount ?? row.sold_count),
-            };
-          },
-        );
-        const hidden =
-          mapped.find((row) => isSemInteresseVariation({ name: row.name })) ??
-          null;
-        organizerHiddenSemInteresseRef.current = hidden;
-        const visible = mapped.filter(
-          (row) => !isSemInteresseVariation({ name: row.name }),
-        );
-        // Só "Sem interesse" (ou nada) = produto sem variação.
-        setHasVariations(visible.length > 0);
-        setVariations(
-          visible.length > 0
-            ? visible
-            : [
-              {
-                id: `${Date.now()}-a`,
-                name: "Padrão",
-                price: "",
-                stock: emptyVariationsStockFallback,
-              },
-            ],
-        );
-      }
+      const loadedGroups = groupsFromApiProduct(rec);
+      setGroups(loadedGroups);
+      setHasVariations(loadedGroups.length > 0);
       const buyerEdit = buyerVariationEditStateFromApiProduct(rec);
       setBuyerCanEditVariation(buyerEdit.allowed);
       setVariationChangeDeadlineDays(buyerEdit.deadlineDays);
@@ -444,12 +200,12 @@ export function CreateProductModal() {
       setProductFormBaseline(null);
       setProductFetchStatus("idle");
       setSaveConfirmOpen(false);
-      organizerHiddenSemInteresseRef.current = null;
       return;
     }
 
     setDeleteConfirmOpen(false);
     setSaveConfirmOpen(false);
+    setShowGroupErrors(false);
 
     if (!isEditing) {
       setProductFetchStatus("idle");
@@ -459,18 +215,8 @@ export function CreateProductModal() {
       setIsIncludedInTicket(true);
       setIsRequired(true);
       setBasePrice("");
-      setHasVariations(true);
-      setVariationTypeName("");
-      organizerHiddenSemInteresseRef.current = null;
-      const t = Date.now();
-      setVariations([
-        {
-          id: `${t}-a`,
-          name: "Padrão",
-          price: "",
-          stock: defaultVariationStockFromBatches,
-        },
-      ]);
+      setHasVariations(false);
+      setGroups([]);
       setBuyerCanEditVariation(false);
       setVariationChangeDeadlineDays("30");
       setFormInitVersion((v) => v + 1);
@@ -496,7 +242,7 @@ export function CreateProductModal() {
         if (!raw || typeof raw !== "object") {
           throw new Error("Resposta inválida");
         }
-        hydrateFormFromProduct(raw, defaultVariationStockFromBatches);
+        hydrateFormFromProduct(raw);
         setProductFetchStatus("loaded");
       } catch (e) {
         console.error("Error loading product:", e);
@@ -505,10 +251,7 @@ export function CreateProductModal() {
             "Não foi possível carregar os dados do produto. Usando informações em cache, se houver.",
           );
           if (cachedProduct && typeof cachedProduct === "object") {
-            hydrateFormFromProduct(
-              cachedProduct,
-              defaultVariationStockFromBatches,
-            );
+            hydrateFormFromProduct(cachedProduct);
           }
           setProductFetchStatus("error");
         }
@@ -528,7 +271,6 @@ export function CreateProductModal() {
     isOpen,
     isEditing,
     data?.productId,
-    defaultVariationStockFromBatches,
     hydrateFormFromProduct,
   ]);
 
@@ -562,15 +304,16 @@ export function CreateProductModal() {
     if (isProductLoading) return false;
     const result = validateProductForm({
       productName,
-      hasVariations,
-      variations,
       eventId,
-      productHoldsStock,
       isIncludedInTicket,
       basePrice,
     });
     if (!result.ok) {
       toast.error(result.message);
+      return false;
+    }
+    if (hasVariations && (groups.length === 0 || Object.keys(validateGroups(groups)).length > 0)) {
+      setShowGroupErrors(true);
       return false;
     }
     return true;
@@ -602,59 +345,16 @@ export function CreateProductModal() {
         isIncludedInTicket,
         basePrice: Math.round(basePriceReais * 100),
         isRequired: isIncludedInTicket ? isRequired : false,
-        // "Não possui variação": mesmo contrato do kit — `variationGroups: []` manda no
-        // backend (apaga as opções sem venda; com venda saem do grupo e o histórico fica)
-        // e o "Sem interesse" segue o `isRequired` explícito. Sem `variations` legado.
-        ...(!hasVariations
-          ? { variationGroups: [] }
-          : {
-            // Vazio = SEM tipo de variação. Enviamos "" (não `undefined`): no update
-            // o backend stripa `undefined` e manteria o tipo antigo, então limpar o
-            // campo no modal não surtia efeito. "" é gravado e LIMPA o campo. `null`
-            // não serve (o DTO valida `@IsString()`).
-            variationType: variationTypeName.trim(),
-            variations: (() => {
-              const fromForm = variations
-                .filter((v) => v.name.trim())
-                .filter((v) => !isSemInteresseVariation({ name: v.name }))
-                .map((v) => {
-                  const priceReais =
-                    parseFloat(String(v.price || "0").replace(",", ".")) || 0;
-                  return {
-                    name: v.name.trim(),
-                    price: Math.round(priceReais * 100),
-                    // Campo = restante disponível; deriva o LIMITE preservando
-                    // vendas e holds (delta sobre o limite persistido).
-                    stock: variationStockToPersist(v),
-                  };
-                });
-              const hidden = organizerHiddenSemInteresseRef.current;
-              const all =
-                !isIncludedInTicket && hidden
-                  ? [
-                    ...fromForm,
-                    {
-                      name: hidden.name.trim(),
-                      price:
-                        Math.round(
-                          (parseFloat(String(hidden.price || "0").replace(",", ".")) || 0) * 100,
-                        ),
-                      stock: variationStockToPersist(hidden),
-                    },
-                  ]
-                  : fromForm;
-              // `sortOrder` = índice na ordem final do array, pro backend persistir
-              // e devolver as variações na ordem em que o organizador as definiu.
-              return all.map((v, i) => ({ ...v, sortOrder: i }));
-            })(),
-          }),
+        // Mesmo contrato do kit (`[]` = sem variação). Preço próprio de opção antiga volta
+        // intacto no payload: não se edita mais aqui, mas continua valendo.
+        variationGroups: variationGroupsPayload(activeGroups),
         // Edição de variação pós-compra só é válida para produtos inclusos.
         // Defesa em profundidade: força `false`/0 caso o estado tenha sido
         // carregado de um produto legado (criado antes desta regra).
         // Sem variação não há o que alterar depois da compra.
-        buyerVariationEditAllowed: isIncludedInTicket && hasVariations && buyerCanEditVariation,
+        buyerVariationEditAllowed: isIncludedInTicket && activeGroups.length > 0 && buyerCanEditVariation,
         variationEditDeadlineDays:
-          isIncludedInTicket && hasVariations && buyerCanEditVariation ? deadlineDays : 0,
+          isIncludedInTicket && activeGroups.length > 0 && buyerCanEditVariation ? deadlineDays : 0,
       };
       const productData = baseProductPayload;
 
@@ -1019,15 +719,6 @@ export function CreateProductModal() {
                               setBasePrice((p) =>
                                 (p ?? "").trim() === "" ? "0,00" : p,
                               );
-                              setVariations((vs) =>
-                                vs.map((v) => ({
-                                  ...v,
-                                  price:
-                                    (v.price ?? "").trim() === ""
-                                      ? "0,00"
-                                      : v.price,
-                                })),
-                              );
                             }}
                             name="included"
                             className="size-6"
@@ -1118,91 +809,37 @@ export function CreateProductModal() {
                     )}
 
                     {/* Variations */}
-                    <div className="flex flex-col gap-3">
-                      <div className="flex flex-col gap-3">
-                        <h3 className="text-lg font-semibold font-manrope leading-[1.1] text-gray-12">
-                          Variações e estoque
-                        </h3>
-                        <p className="text-base font-normal font-family-dm-sans leading-[1.3] text-gray-11">
-                          Permite ao participante escolher uma opção do produto, como tamanho, cor ou modelo.
-                        </p>
-                      </div>
-
-                      {/* Igual ao kit: "Não" esconde a lista e o produto salva sem variação. */}
-                      <div className="flex flex-col gap-3" role="radiogroup" aria-label="Este produto possui alguma variação?">
-                        <label className="text-gray-12 text-base font-normal font-family-dm-sans leading-[1.3]">
-                          Este produto possui alguma variação?
-                        </label>
-                        <div className="flex gap-2.5">
-                          <div className="flex items-center gap-2">
-                            <Radio
-                              checked={hasVariations}
-                              onChange={() => setHasVariations(true)}
-                              name="hasVariations"
-                              className="size-6"
-                              aria-label="Sim"
-                            />
-                            <span className="text-base font-normal font-family-dm-sans leading-[1.3] text-gray-12 md:text-sm">
-                              Sim
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Radio
-                              checked={!hasVariations}
-                              onChange={() => setHasVariations(false)}
-                              name="hasVariations"
-                              className="size-6"
-                              aria-label="Não"
-                            />
-                            <span className="text-base font-normal font-family-dm-sans leading-[1.3] text-gray-12 md:text-sm">
-                              Não
-                            </span>
-                          </div>
-                        </div>
-                        {/* "Sim" sem nenhuma variação preenchida: o botão de salvar fica desabilitado, então
-                         * o motivo aparece aqui, em tempo real (a criação já começa com "Padrão"). */}
-                        {hasVariations && !hasMinVariations && (
-                          <p role="alert" className="text-red-11 text-sm font-family-dm-sans leading-[1.3]">
-                            Adicione uma variação ou marque que o produto não tem variação.
-                          </p>
-                        )}
-                      </div>
-
-                      {hasVariations && (
-                      <ProductVariations
-                        variationTypeName={variationTypeName}
-                        setVariationTypeName={setVariationTypeName}
-                        variations={variations}
-                        isIncludedInTicket={isIncludedInTicket}
-                        productHoldsStock={productHoldsStock}
-                        showSoldColumn={showSoldColumn}
-                        duplicateVariationName={duplicateVariationName}
-                        handleVariationChange={handleVariationChange}
-                        handlePriceChange={handlePriceChange}
-                        handleRemoveVariation={handleRemoveVariation}
-                        handleAddVariation={handleAddVariation}
-                        openMobileAddVariation={openMobileAddVariation}
-                        setMobileMoreMenuVariationId={setMobileMoreMenuVariationId}
-                      />
-                      )}
-                    </div>
+                    <KitVariationsSection
+                      kind="product"
+                      hasVariations={hasVariations}
+                      setHasVariations={(v) => {
+                        setHasVariations(v);
+                        if (!v) setShowGroupErrors(false);
+                      }}
+                      groups={groups}
+                      setGroups={setGroups}
+                      errors={groupErrors}
+                      missingVariationError={
+                        showGroupErrors && hasVariations && groups.length === 0
+                          ? "Adicione uma variação ou marque que o produto não tem variação."
+                          : null
+                      }
+                    />
                   </div>
 
                   {/* Right Column - Preview */}
                   <ProductPreview
                     isIncludedInTicket={isIncludedInTicket}
-                    hasVariations={hasVariations}
+                    groups={activeGroups}
                     buyerCanEditVariation={buyerCanEditVariation}
                     setBuyerCanEditVariation={setBuyerCanEditVariation}
                     variationChangeDeadlineDays={variationChangeDeadlineDays}
                     setVariationChangeDeadlineDays={setVariationChangeDeadlineDays}
                     variationDeadlineDateLabel={variationDeadlineDateLabel}
-                    productPreviewDropdownOptions={productPreviewDropdownOptions}
                     productImages={productImages}
                     primaryImageIndex={primaryImageIndex}
                     productName={productName}
                     basePrice={basePrice}
-                    variationTypeName={variationTypeName}
                   />
                 </div>
               </div>
@@ -1250,7 +887,6 @@ export function CreateProductModal() {
                       isDeleting ||
                       isProductLoading ||
                       !productName.trim() ||
-                      (hasVariations && !hasMinVariations) ||
                       productFormBaseline === null ||
                       !isProductFormDirty ||
                       basePriceInvalidNotIncluded
@@ -1280,22 +916,6 @@ export function CreateProductModal() {
             maxFileSizeMb={PRODUCT_IMAGE_MAX_MB}
             onInvalidFile={() => toast.error(PRODUCT_IMAGE_RULE_ERROR)}
             onCropFailed={(msg) => toast.error(msg)}
-          />
-
-          <ProductVariationMobileSheets
-            mobileMoreMenuVariationId={mobileMoreMenuVariationId}
-            setMobileMoreMenuVariationId={setMobileMoreMenuVariationId}
-            openMobileEditVariation={openMobileEditVariation}
-            handleMobileRemoveVariation={handleMobileRemoveVariation}
-            mobileVariationDraft={mobileVariationDraft}
-            setMobileVariationDraft={setMobileVariationDraft}
-            mobileVariationDraftError={mobileVariationDraftError}
-            setMobileVariationDraftError={setMobileVariationDraftError}
-            closeMobileVariationDraft={closeMobileVariationDraft}
-            handleMobileDraftPriceChange={handleMobileDraftPriceChange}
-            saveMobileVariationDraft={saveMobileVariationDraft}
-            isIncludedInTicket={isIncludedInTicket}
-            productHoldsStock={productHoldsStock}
           />
 
           <ProductLinkedTicketsConfirmDialog

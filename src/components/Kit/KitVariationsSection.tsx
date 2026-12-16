@@ -10,12 +10,14 @@ import { KitOptionStockDialog } from "./KitOptionStockDialog";
 import {
   NEW_GROUP_NAME,
   NEW_OPTION_NAME,
+  PRODUCT_VARIATION_SUGGESTIONS,
   VARIATION_SUGGESTIONS,
   createGroup,
   createOption,
   optionStockLabel,
   sameName,
   type KitVariationGroup,
+  type VariationSuggestion,
 } from "./kitVariationGroups";
 
 type Editing =
@@ -139,12 +141,31 @@ export { YesNo };
 const iconButton =
   "flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-gray-6 bg-gray-2 hover:bg-gray-3";
 
+/** A seção é a mesma no kit e no produto; só os textos mudam. */
+const TEXTS = {
+  kit: {
+    title: "Variações",
+    description: "Permite ao participante escolher uma opção do item do kit, como o tamanho da camiseta.",
+    question: "Algum item deste kit possui variação?",
+    owner: "neste kit",
+    suggestions: VARIATION_SUGGESTIONS,
+  },
+  product: {
+    title: "Variações e estoque",
+    description: "Permite ao participante escolher uma opção do produto, como tamanho, cor ou modelo.",
+    question: "Este produto possui alguma variação?",
+    owner: "neste produto",
+    suggestions: PRODUCT_VARIATION_SUGGESTIONS,
+  },
+} as const;
+
 /**
- * Seção "Variações" do modal de kit (Figma telas 02–08, 10–12, 16–18): pergunta
+ * Seção "Variações" dos modais de kit e de produto (Figma telas 02–08, 10–12, 16–18): pergunta
  * Sim/Não, uma lista por variação (nome no topo, uma linha por opção, "Adicionar
  * opção" no fim) e a caixa de sugestões para criar a próxima variação.
  */
 export function KitVariationsSection({
+  kind = "kit",
   hasVariations,
   setHasVariations,
   groups,
@@ -152,6 +173,7 @@ export function KitVariationsSection({
   errors,
   missingVariationError,
 }: {
+  kind?: keyof typeof TEXTS;
   hasVariations: boolean | null;
   setHasVariations: (v: boolean) => void;
   groups: KitVariationGroup[];
@@ -161,6 +183,7 @@ export function KitVariationsSection({
   /** "Sim" sem nenhuma variação: erro logo abaixo da pergunta. */
   missingVariationError?: string | null;
 }) {
+  const texts = TEXTS[kind];
   const [editing, setEditing] = useState<Editing>(null);
   const [stockTarget, setStockTarget] = useState<{ groupKey: string; optionKey: string } | null>(null);
   /** Chip clicado agora: fica verde só como retorno do clique (~0,4s), não como estado. */
@@ -177,7 +200,7 @@ export function KitVariationsSection({
   const removeOption = (groupKey: string, optionKey: string) =>
     updateGroup(groupKey, (g) => ({ ...g, options: g.options.filter((o) => o.key !== optionKey) }));
 
-  const addSuggestion = (s: (typeof VARIATION_SUGGESTIONS)[number]) => {
+  const addSuggestion = (s: VariationSuggestion) => {
     setFlashedChip(s.label);
     const group = createGroup(s.groupName ?? NEW_GROUP_NAME, s.options);
     setGroups((prev) => [...prev, group]);
@@ -196,16 +219,16 @@ export function KitVariationsSection({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <h3 className="font-manrope text-base font-bold leading-[1.1] text-gray-12">Variações</h3>
+        <h3 className="font-manrope text-base font-bold leading-[1.1] text-gray-12">{texts.title}</h3>
         <p className="font-family-dm-sans text-sm leading-[1.3] text-gray-11">
-          Permite ao participante escolher uma opção do item do kit, como o tamanho da camiseta.
+          {texts.description}
         </p>
       </div>
       <div className="flex flex-col gap-2">
         <p className="font-family-dm-sans text-sm font-medium leading-[1.3] text-gray-12">
-          Algum item deste kit possui variação?
+          {texts.question}
         </p>
-        <YesNo value={hasVariations} onChange={setHasVariations} name="Algum item deste kit possui variação?" />
+        <YesNo value={hasVariations} onChange={setHasVariations} name={texts.question} />
         {missingVariationError && (
           <p role="alert" className="font-family-dm-sans text-sm leading-[1.3] text-red-11">
             {missingVariationError}
@@ -238,7 +261,7 @@ export function KitVariationsSection({
                           return null;
                         }
                         if (groups.some((g) => g.key !== group.key && sameName(g.name, name))) {
-                          return `Já existe a variação ${name} neste kit.`;
+                          return `Já existe a variação ${name} ${texts.owner}.`;
                         }
                         updateGroup(group.key, (g) => ({ ...g, name }));
                         setEditing(null);
@@ -402,7 +425,7 @@ export function KitVariationsSection({
             {groups.length === 0 ? "O que o participante vai escolher?" : "Adicionar mais uma variação?"}
           </p>
           <div className="flex flex-wrap justify-center gap-2">
-            {VARIATION_SUGGESTIONS.map((s) => {
+            {texts.suggestions.map((s) => {
               // Verde só no clique (pressionado + ~0,4s), depois volta ao normal. Tamanho/Cor travam
               // se já existe grupo com o nome (evita duplicar); "Personalizar" sempre clicável.
               const flashing = flashedChip === s.label;

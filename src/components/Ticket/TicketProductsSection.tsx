@@ -35,12 +35,10 @@ interface TicketProductsSectionProps {
   eventId: string;
   ticketName: string;
   selectedGroupLabel: string;
-  ticketBatchesTotalQuantity: number;
   openCreateProductModal: (params: {
     eventId: string;
     productId?: string;
     product?: ProductData["product"];
-    ticketBatchesTotalQuantity: number;
     linkedTickets?: { name: string; categoryName: string }[];
     readOnly?: boolean;
   }) => void;
@@ -164,7 +162,6 @@ export function TicketProductsSection({
   eventId,
   ticketName,
   selectedGroupLabel,
-  ticketBatchesTotalQuantity,
   openCreateProductModal,
   openAddExistingProductsModal,
   readOnly = false,
@@ -267,7 +264,6 @@ export function TicketProductsSection({
               }
               openCreateProductModal({
                 eventId,
-                ticketBatchesTotalQuantity,
                 linkedTickets,
               });
             }}
@@ -313,7 +309,6 @@ export function TicketProductsSection({
                         eventId,
                         productId: product.productId,
                         product: product.product,
-                        ticketBatchesTotalQuantity,
                         linkedTickets,
                         readOnly,
                       });
