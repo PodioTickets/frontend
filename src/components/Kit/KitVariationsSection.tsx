@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { CircleCheck, MoreVertical, Pencil, Plus } from "lucide-react";
 import { Checkbox } from "@/components/CheckBox";
 import { Dropdown } from "../Dropdown";
@@ -186,6 +187,12 @@ export function KitVariationsSection({
   const texts = TEXTS[kind];
   const [editing, setEditing] = useState<Editing>(null);
   const [stockTarget, setStockTarget] = useState<{ groupKey: string; optionKey: string } | null>(null);
+  /**
+   * Com uma variação já criada, a caixa de sugestões some e fica só a pílula "Adicionar variação"
+   * (Figma 8559:77084); clicar nela reabre a caixa até o próximo chip. Sem variação, a caixa fica fixa.
+   */
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const showPicker = groups.length === 0 || pickerOpen;
   /** Chip clicado agora: fica verde só como retorno do clique (~0,4s), não como estado. */
   const [flashedChip, setFlashedChip] = useState<string | null>(null);
   useEffect(() => {
@@ -204,6 +211,7 @@ export function KitVariationsSection({
     setFlashedChip(s.label);
     const group = createGroup(s.groupName ?? NEW_GROUP_NAME, s.options);
     setGroups((prev) => [...prev, group]);
+    setPickerOpen(false);
     if (s.groupName === null) setEditing({ kind: "group", groupKey: group.key });
   };
 
@@ -419,7 +427,20 @@ export function KitVariationsSection({
           );
         })}
 
-      {hasVariations && (
+      {hasVariations && !showPicker && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            className="flex h-[34px] cursor-pointer items-center gap-2 rounded-full border border-gray-6 bg-gray-1 px-3 font-family-dm-sans text-sm leading-[1.3] text-gray-12 hover:bg-gray-3"
+          >
+            <Image src="/images/icon-table-add.svg" alt="" width={18} height={18} unoptimized className="shrink-0" />
+            Adicionar variação
+          </button>
+        </div>
+      )}
+
+      {hasVariations && showPicker && (
         <div className="mx-auto flex w-full max-w-fit flex-col items-center gap-4 rounded-xl border-2 border-dashed border-gray-6 p-6">
           <p className="text-center font-family-dm-sans text-base leading-[1.3] text-gray-12">
             {groups.length === 0 ? "O que o participante vai escolher?" : "Adicionar mais uma variação?"}

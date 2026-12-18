@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { Button } from "../Button";
 import type { Event } from "@/interfaces/event";
 import { ArrowButton } from "../ArrowButton";
@@ -86,8 +87,8 @@ function sameIds(a: readonly string[] | undefined, b: readonly string[] | undefi
 // Sub-components
 // ---------------------------------------------------------------------------
 
-function ProductCardGallery({ product }: { product: Product }) {
-  const t = useT("checkoutInfo");
+/** Capa + galeria do produto, sem repetir, e os itens do carrossel em tela cheia. */
+function useProductImages(product: Product) {
   const allImages = useMemo(() => {
     const seen = new Set<string>();
     const out: string[] = [];
@@ -103,6 +104,69 @@ function ProductCardGallery({ product }: { product: Product }) {
     () => allImages.map((src, i) => ({ id: `${product.id}-${i}`, name: product.name, src })),
     [allImages, product.id, product.name],
   );
+  return { allImages, modalItems };
+}
+
+/** Quantas fotos cabem lado a lado no bloco de produto com várias variações (Figma 8561:77501). */
+const PRODUCT_BLOCK_MAX_TILES = 3;
+
+/**
+ * Fotos do produto lado a lado (112px), no bloco de produto com várias variações. Clicar abre o
+ * carrossel na foto clicada; passando de 3, a última mostra "+N" e o carrossel tem todas.
+ */
+function ProductImageTiles({ product }: { product: Product }) {
+  const { allImages, modalItems } = useProductImages(product);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const tiles = allImages.length > 0 ? allImages.slice(0, PRODUCT_BLOCK_MAX_TILES) : [null];
+  const hidden = allImages.length - tiles.length;
+
+  return (
+    <>
+      {tiles.map((src, i) => {
+        const isLast = i === tiles.length - 1;
+        return (
+          <button
+            key={src ?? "fallback"}
+            type="button"
+            disabled={!src}
+            onClick={() => setOpenIndex(i)}
+            aria-label={product.name}
+            className="relative size-[112px] shrink-0 overflow-hidden rounded-lg border border-gray-6 bg-gray-1 enabled:cursor-pointer"
+          >
+            <ImageWithInitialFallback
+              src={src}
+              alt={product.name}
+              name={product.name}
+              fallbackId={product.id}
+              fill
+              sizes="112px"
+              className="size-full border-0"
+              letterClassName="text-2xl font-semibold"
+            />
+            {isLast && hidden > 0 && (
+              <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-base font-semibold text-white">
+                +{hidden}
+              </span>
+            )}
+          </button>
+        );
+      })}
+      {modalItems.length > 0 && (
+        <ImageCarouselModal
+          items={modalItems}
+          initialIndex={openIndex ?? 0}
+          isOpen={openIndex !== null}
+          onClose={() => setOpenIndex(null)}
+          ticketName={product.name}
+        />
+      )}
+    </>
+  );
+}
+
+function ProductCardGallery({ product }: { product: Product }) {
+  const t = useT("checkoutInfo");
+  const { allImages, modalItems } = useProductImages(product);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -189,9 +253,27 @@ function DropdownTrigger({
 }: {
   selected: Product["variations"][number] | null;
   sideLabel: string | undefined;
-  variant: "mobile" | "desktop";
+  /** "grid": select da grade de variações do bloco de produto (Figma 8550:76353). */
+  variant: "mobile" | "desktop" | "grid";
 }) {
   const t = useT("checkoutInfo");
+  if (variant === "grid") {
+    return (
+      <div
+        className={`w-full h-11 px-3 border rounded-lg cursor-pointer hover:border-gray-8 transition-colors flex items-center justify-between gap-1 min-w-0 ${selected ? "border-gray-6" : "border-gray-7"}`}
+      >
+        <p className={`text-sm leading-[1.3] truncate min-w-0 ${selected ? "text-gray-12" : "text-gray-11"}`}>
+          {selected ? selected.name : t("selectOption")}
+        </p>
+        <div className="flex items-center gap-2 shrink-0">
+          {selected && sideLabel != null ? (
+            <p className="text-sm font-bold text-gray-12 tabular-nums">{sideLabel}</p>
+          ) : null}
+          <Image src="/images/chevron-right-gray.svg" alt="" width={24} height={24} unoptimized className="shrink-0" />
+        </div>
+      </div>
+    );
+  }
   if (variant === "mobile") {
     return (
       <div className="w-full h-12 px-3 py-4 border border-gray-7 rounded-lg cursor-pointer hover:border-gray-8 transition-colors flex items-center justify-between gap-2 min-w-0">
@@ -271,7 +353,7 @@ function ProductCard({
     </span>
   );
 
-  const dropdown = (sel: ProductCardSelect, triggerVariant: "mobile" | "desktop") => {
+  const dropdown = (sel: ProductCardSelect, triggerVariant: "mobile" | "desktop" | "grid") => {
     const sideLabel = sel.selected && !hidePricing
       ? previewVariationListPriceLabelForProduct(product, sel.selected.price, sel.selected.name)
       : undefined;
@@ -282,6 +364,8 @@ function ProductCard({
     ) : (
       <Dropdown
         options={sel.options}
+        // O bloco de várias variações tem `overflow-hidden` (cantos arredondados): a lista vai para o portal.
+        menuInPortal={triggerVariant === "grid"}
         dataAttribute={sel.dataAttribute}
         width="w-full"
         maxHeight="max-h-[200px]"
@@ -315,6 +399,33 @@ function ProductCard({
             {dropdown(sel, "mobile")}
           </div>
         ))}
+      </div>
+    );
+  }
+
+  // Mais de uma variação (desktop): bloco na largura toda — fotos lado a lado e uma grade de 2
+  // colunas com um select por variação (Figma 8550:76331). Os divisores são o `gap-px` sobre gray-6.
+  if (selects.length > 1) {
+    return (
+      <div className="col-span-2 flex flex-col gap-px overflow-hidden rounded-xl border border-gray-6 bg-gray-6">
+        <div className="flex flex-col gap-3 bg-gray-2 p-4">
+          {missingBadge}
+          <div className="flex items-center gap-3">
+            <ProductImageTiles product={product} />
+            <div className="flex h-[112px] min-w-0 flex-1 flex-col justify-between py-2 text-sm font-semibold leading-[1.3] text-gray-12">
+              <p className="line-clamp-3 break-words">{product.name}</p>
+              {!hidePricing && <p>{priceLine}</p>}
+            </div>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 bg-gray-2">
+          {selects.map((sel) => (
+            <div key={sel.key} className="flex min-w-0 flex-col gap-2 p-4">
+              <p className="text-sm leading-[1.3] text-gray-12">{sel.title}</p>
+              {dropdown(sel, "grid")}
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

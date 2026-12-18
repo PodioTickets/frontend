@@ -33,7 +33,11 @@ describe("CreateProductModal — variações iguais às do kit", () => {
     expect(within(pergunta()).getByLabelText("Não")).toBeChecked(); // padrão na criação
     fireEvent.click(within(pergunta()).getByLabelText("Sim"));
     fireEvent.click(screen.getByRole("button", { name: "Tamanho" }));
+    // Com uma variação criada, as sugestões só voltam pela pílula "Adicionar variação".
+    expect(screen.queryByRole("button", { name: "Cor" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar variação" }));
     fireEvent.click(screen.getByRole("button", { name: "Cor" }));
+    expect(screen.getByRole("button", { name: "Adicionar variação" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Criar produto" }));
     await waitFor(() => expect(api.createProduct).toHaveBeenCalled());
     const payload = api.createProduct.mock.calls[0][1];
