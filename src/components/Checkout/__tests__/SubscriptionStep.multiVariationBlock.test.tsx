@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { ProductsSection } from "../SubscriptionStep";
 import type { Product } from "../SubscriptionStep.utils";
 
@@ -44,12 +44,20 @@ function renderSection(product: Product) {
 }
 
 describe("Checkout — produto com mais de uma variação (bloco único)", () => {
-  it("ocupa a linha toda, mostra até 3 fotos com '+N' e um select por variação", () => {
+  it("ocupa a linha toda, mostra 3 fotos com setas e um select por variação", () => {
     const { container } = renderSection(kit());
     expect(container.querySelector(".col-span-2")).not.toBeNull();
-    // Capa repetida na galeria conta uma vez só: 4 fotos únicas → 3 quadros + "+1".
-    expect(screen.getAllByRole("button", { name: "Kit Camisa e Short" })).toHaveLength(3);
-    expect(screen.getByText("+1")).toBeInTheDocument();
+    // Capa repetida na galeria conta uma vez só: 4 fotos únicas → 3 quadros + setas.
+    const srcs = () =>
+      screen.getAllByRole("button", { name: "Kit Camisa e Short" }).map((b) => b.querySelector("img")?.getAttribute("src"));
+    expect(srcs()).toHaveLength(3);
+    expect(srcs()[0]).toContain("capa.png");
+    fireEvent.click(screen.getByRole("button", { name: "Próxima imagem" }));
+    expect(srcs()[2]).toContain("4.png");
+    fireEvent.click(screen.getByRole("button", { name: "Próxima imagem" })); // ciclo: volta ao começo
+    expect(srcs()[0]).toContain("capa.png");
+    fireEvent.click(screen.getByRole("button", { name: "Imagem anterior" }));
+    expect(srcs()[0]).toContain("2.png");
     expect(screen.getByText("Camisa")).toBeInTheDocument();
     expect(screen.getByText("Short")).toBeInTheDocument();
     expect(screen.getAllByText("Selecione a opção")).toHaveLength(2);
@@ -60,6 +68,13 @@ describe("Checkout — produto com mais de uma variação (bloco único)", () =>
       kit({ variationGroups: [{ id: "g-camisa", name: "Camisa" }] as Product["variationGroups"] }),
     );
     expect(container.querySelector(".col-span-2")).toBeNull();
-    expect(screen.queryByText("+1")).not.toBeInTheDocument();
+    // Card comum: galeria de 1 foto (com as próprias setas), sem a fileira de quadros do bloco.
+    expect(screen.queryAllByRole("button", { name: "Kit Camisa e Short" })).toHaveLength(0);
+  });
+
+  it("com até 3 fotos não mostra setas", () => {
+    renderSection(kit({ images: ["https://cdn.test/capa.png", "https://cdn.test/2.png"] }));
+    expect(screen.getAllByRole("button", { name: "Kit Camisa e Short" })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Próxima imagem" })).toBeNull();
   });
 });
