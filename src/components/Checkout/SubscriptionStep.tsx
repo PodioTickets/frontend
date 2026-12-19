@@ -111,25 +111,40 @@ function useProductImages(product: Product) {
 const PRODUCT_BLOCK_MAX_TILES = 3;
 
 /**
- * Fotos do produto lado a lado (112px), no bloco de produto com várias variações. Clicar abre o
- * carrossel na foto clicada; passando de 3, a última mostra "+N" e o carrossel tem todas.
+ * Fotos do produto lado a lado (112px), no bloco de produto com várias variações. Passando de 3, setas
+ * (mesmo visual da galeria do card comum) andam uma foto por vez, em ciclo. Clicar abre o carrossel na foto.
  */
 function ProductImageTiles({ product }: { product: Product }) {
+  const t = useT("checkoutInfo");
   const { allImages, modalItems } = useProductImages(product);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const tiles = allImages.length > 0 ? allImages.slice(0, PRODUCT_BLOCK_MAX_TILES) : [null];
-  const hidden = allImages.length - tiles.length;
+  const [start, setStart] = useState(0);
+  // Quantas posições de início a janela de 3 tem (ex.: 5 fotos → 0, 1, 2).
+  const positions = Math.max(1, allImages.length - PRODUCT_BLOCK_MAX_TILES + 1);
+  const safeStart = Math.min(start, positions - 1);
+  const tiles = allImages.length > 0 ? allImages.slice(safeStart, safeStart + PRODUCT_BLOCK_MAX_TILES) : [null];
+  const hasMore = positions > 1;
+
+  const arrow = (dir: "prev" | "next") => (
+    <button
+      type="button"
+      onClick={() => setStart((s) => (Math.min(s, positions - 1) + (dir === "next" ? 1 : positions - 1)) % positions)}
+      aria-label={t(dir === "next" ? "nextImage" : "previousImage")}
+      className={`absolute top-1/2 -translate-y-1/2 z-10 size-6 bg-gray-4 hover:bg-gray-1 transition-all duration-300 ease-in-out flex items-center justify-center rounded-full cursor-pointer ${dir === "next" ? "right-1" : "left-1 rotate-180"}`}
+    >
+      <ArrowButton isOpen={false} />
+    </button>
+  );
 
   return (
     <>
-      {tiles.map((src, i) => {
-        const isLast = i === tiles.length - 1;
-        return (
+      <div className="relative flex shrink-0 gap-3">
+        {tiles.map((src, i) => (
           <button
             key={src ?? "fallback"}
             type="button"
             disabled={!src}
-            onClick={() => setOpenIndex(i)}
+            onClick={() => setOpenIndex(safeStart + i)}
             aria-label={product.name}
             className="relative size-[112px] shrink-0 overflow-hidden rounded-lg border border-gray-6 bg-gray-1 enabled:cursor-pointer"
           >
@@ -143,14 +158,11 @@ function ProductImageTiles({ product }: { product: Product }) {
               className="size-full border-0"
               letterClassName="text-2xl font-semibold"
             />
-            {isLast && hidden > 0 && (
-              <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-base font-semibold text-white">
-                +{hidden}
-              </span>
-            )}
           </button>
-        );
-      })}
+        ))}
+        {hasMore && arrow("prev")}
+        {hasMore && arrow("next")}
+      </div>
       {modalItems.length > 0 && (
         <ImageCarouselModal
           items={modalItems}
@@ -161,6 +173,39 @@ function ProductImageTiles({ product }: { product: Product }) {
         />
       )}
     </>
+  );
+}
+
+/**
+ * Nome + preço ao lado das fotos do bloco de várias variações. Nome em uma linha: preço no pé da coluna
+ * de 112px (Figma). Nome quebrando em mais linhas: preço logo abaixo do nome (pedido do usuário 18/12).
+ * A quebra depende da largura e da fonte, então é medida (altura do nome × line-height), não estimada.
+ */
+function ProductBlockTitle({ name, price }: { name: string; price: string | null }) {
+  const nameRef = useRef<HTMLParagraphElement>(null);
+  const [multiLine, setMultiLine] = useState(false);
+
+  useEffect(() => {
+    const el = nameRef.current;
+    if (!el) return;
+    const check = () => {
+      const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+      setMultiLine(lineHeight > 0 && el.getBoundingClientRect().height > lineHeight * 1.5);
+    };
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      className={`flex h-[112px] min-w-0 flex-1 flex-col py-2 text-sm font-semibold leading-[1.3] text-gray-12 ${multiLine ? "justify-start gap-2" : "justify-between"}`}
+    >
+      <p ref={nameRef} className="line-clamp-3 break-words">{name}</p>
+      {price != null && <p>{price}</p>}
+    </div>
   );
 }
 
@@ -412,10 +457,7 @@ function ProductCard({
           {missingBadge}
           <div className="flex items-center gap-3">
             <ProductImageTiles product={product} />
-            <div className="flex h-[112px] min-w-0 flex-1 flex-col justify-between py-2 text-sm font-semibold leading-[1.3] text-gray-12">
-              <p className="line-clamp-3 break-words">{product.name}</p>
-              {!hidePricing && <p>{priceLine}</p>}
-            </div>
+            <ProductBlockTitle name={product.name} price={hidePricing ? null : priceLine} />
           </div>
         </div>
         <div className="grid grid-cols-2 bg-gray-2">
