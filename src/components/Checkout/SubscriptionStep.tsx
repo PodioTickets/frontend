@@ -177,8 +177,8 @@ function ProductImageTiles({ product }: { product: Product }) {
 }
 
 /**
- * Nome + preço ao lado das fotos do bloco de várias variações. Nome em uma linha: preço no pé da coluna
- * de 112px (Figma). Nome quebrando em mais linhas: preço logo abaixo do nome (pedido do usuário 18/12).
+ * Nome + preço ao lado das fotos do bloco de várias variações. Nome em uma linha: preço logo abaixo do
+ * nome. Nome quebrando em mais linhas: preço no pé da coluna de 112px (Figma) — regra do usuário 18/12.
  * A quebra depende da largura e da fonte, então é medida (altura do nome × line-height), não estimada.
  */
 function ProductBlockTitle({ name, price }: { name: string; price: string | null }) {
@@ -201,7 +201,7 @@ function ProductBlockTitle({ name, price }: { name: string; price: string | null
 
   return (
     <div
-      className={`flex h-[112px] min-w-0 flex-1 flex-col py-2 text-sm font-semibold leading-[1.3] text-gray-12 ${multiLine ? "justify-start gap-2" : "justify-between"}`}
+      className={`flex h-[112px] min-w-0 flex-1 flex-col py-2 text-sm font-semibold leading-[1.3] text-gray-12 ${multiLine ? "justify-between" : "justify-start gap-2"}`}
     >
       <p ref={nameRef} className="line-clamp-3 break-words">{name}</p>
       {price != null && <p>{price}</p>}
