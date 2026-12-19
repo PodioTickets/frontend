@@ -478,7 +478,8 @@ function ProductCard({
       <div className="flex items-start gap-3">
         <ProductCardGallery product={product} />
         <div className="flex flex-col h-[100px] justify-between gap-2 flex-1 min-w-0">
-          <p className="text-sm text-gray-12 font-semibold truncate">{product.name}</p>
+          {/* Nome longo quebra (até 3 linhas cabem com o preço nos 100px), sem cortar em "…" na 1ª linha. */}
+          <p className="text-sm text-gray-12 font-semibold line-clamp-3 break-words">{product.name}</p>
           {!hidePricing && (
             <p className="text-sm text-gray-11 font-semibold">{priceLine}</p>
           )}
