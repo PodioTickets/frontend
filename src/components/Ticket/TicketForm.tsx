@@ -160,6 +160,8 @@ export function TicketForm({
   const [batches, setBatches] = useState<Batch[]>(
     initialData?.batches || [defaultBatch],
   );
+  /** Lote em venda agora, calculado pelo back (null = ingresso novo ou esgotado). */
+  const [onSaleBatchId, setOnSaleBatchId] = useState<string | null>(null);
   const [products, setProducts] = useState<ProductData[]>(
     initialData?.products || [],
   );
@@ -559,6 +561,8 @@ export function TicketForm({
               startDate?: string;
               endDate?: string;
             }>;
+            activeBatch?: { id: string } | null;
+            activeBatchStatus?: string;
             products?: ProductData[];
             productIds?: string[];
           };
@@ -591,6 +595,7 @@ export function TicketForm({
           setAutoSoldOutTime(ticketData.autoSoldOutAt ? formatTimeBR(ticketData.autoSoldOutAt) : "");
 
           setHasKit(ticketData.hasKit || false);
+          setOnSaleBatchId(ticketData.activeBatchStatus === "AVAILABLE" ? ticketData.activeBatch?.id ?? null : null);
 
           if (ticketData.batches && Array.isArray(ticketData.batches) && ticketData.batches.length > 0) {
             const loadedBatches: Batch[] = ticketData.batches.map((b, index) => {
@@ -1486,6 +1491,7 @@ export function TicketForm({
           {/* Lotes */}
           <TicketBatchSection
             batches={batches}
+            onSaleBatchId={onSaleBatchId}
             formErrors={formErrors}
             saleStartMinDate={saleStartMinDate}
             onAddBatch={handleAddBatch}

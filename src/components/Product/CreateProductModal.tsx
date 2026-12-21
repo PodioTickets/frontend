@@ -58,7 +58,7 @@ const PRODUCT_IMAGE_ACCEPT = "image/jpeg,image/jpg,image/png";
 const PRODUCT_IMAGE_MAX_MB = 10;
 const PRODUCT_IMAGE_RULE_ERROR = "PNG ou JPG, máximo 10MB cada";
 
-/** Placeholder do nome: o do desktop não cabe no celular (passava por baixo do contador "0/100"). */
+/** Placeholder do nome: o do desktop não cabe no celular (passava por baixo do contador "0/80"). */
 const PRODUCT_NAME_PLACEHOLDER = "Ex: Seguro esportivo, massagem, acesso VIP";
 const PRODUCT_NAME_PLACEHOLDER_MOBILE = "Ex: Seguro, massagem, VIP";
 const MD_UP_QUERY = "(min-width: 768px)";
@@ -660,7 +660,7 @@ export function CreateProductModal() {
                           value={productName}
                           onChange={(e) => setProductName(e.target.value)}
                           placeholder={isMdUp ? PRODUCT_NAME_PLACEHOLDER : PRODUCT_NAME_PLACEHOLDER_MOBILE}
-                          maxLength={100}
+                          maxLength={80}
                           showCharCount
                           // `pl-3` (não `px-3`): mantém o `pr-16` do Input reservado para o contador.
                           className="h-12 pl-3"

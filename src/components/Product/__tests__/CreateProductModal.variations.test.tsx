@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 
 describe("CreateProductModal — variações iguais às do kit", () => {
-  it("cria com Tamanho e Cor (nomes curtos), sem preço por opção", async () => {
+  it("cria com Tamanho (sugestão) e outra pela pílula, sem preço por opção", async () => {
     modal.data = { eventId: "e1" };
     render(<CreateProductModal />);
     expect(screen.queryByText(/Preço específico/)).not.toBeInTheDocument();
@@ -33,18 +33,24 @@ describe("CreateProductModal — variações iguais às do kit", () => {
     expect(within(pergunta()).getByLabelText("Não")).toBeChecked(); // padrão na criação
     fireEvent.click(within(pergunta()).getByLabelText("Sim"));
     fireEvent.click(screen.getByRole("button", { name: "Tamanho" }));
-    // Com uma variação criada, as sugestões só voltam pela pílula "Adicionar variação".
-    expect(screen.queryByRole("button", { name: "Cor" })).not.toBeInTheDocument();
+    // Com uma variação criada, a pílula cria a próxima direto, sem voltar às sugestões.
     fireEvent.click(screen.getByRole("button", { name: "Adicionar variação" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cor" }));
-    expect(screen.getByRole("button", { name: "Adicionar variação" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cor" })).not.toBeInTheDocument();
+    const rename = screen.getByLabelText("Nome da variação");
+    expect(rename).toHaveValue("Nova variação");
+    fireEvent.change(rename, { target: { value: "Cor" } });
+    fireEvent.keyDown(rename, { key: "Enter" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Adicionar opção" })[1]);
+    const option = screen.getByLabelText("Nome da opção");
+    fireEvent.change(option, { target: { value: "Azul" } });
+    fireEvent.keyDown(option, { key: "Enter" });
     fireEvent.click(screen.getByRole("button", { name: "Criar produto" }));
     await waitFor(() => expect(api.createProduct).toHaveBeenCalled());
     const payload = api.createProduct.mock.calls[0][1];
     expect(payload).not.toHaveProperty("variations");
     expect(payload.variationGroups).toEqual([
       { name: "Tamanho", variations: ["Pequeno", "Médio", "Grande"].map((name) => ({ name, stock: 0 })) },
-      { name: "Cor", variations: ["Amarelo", "Vermelho", "Azul"].map((name) => ({ name, stock: 0 })) },
+      { name: "Cor", variations: [{ name: "Azul", stock: 0 }] },
     ]);
   });
 

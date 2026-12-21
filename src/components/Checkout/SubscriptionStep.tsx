@@ -111,24 +111,29 @@ function useProductImages(product: Product) {
 const PRODUCT_BLOCK_MAX_TILES = 3;
 
 /**
- * Fotos do produto lado a lado (112px), no bloco de produto com várias variações. Passando de 3, setas
- * (mesmo visual da galeria do card comum) andam uma foto por vez, em ciclo. Clicar abre o carrossel na foto.
+ * Fotos do produto lado a lado (112px), no bloco de produto com várias variações. Passando de 3, aparece 1/5
+ * da próxima (indica que há mais) e setas (mesmo visual da galeria do card comum) andam uma foto por vez, em
+ * ciclo: depois da última vem a primeira, então sempre há uma próxima cortada. Clicar abre o carrossel na foto.
  */
 function ProductImageTiles({ product }: { product: Product }) {
   const t = useT("checkoutInfo");
   const { allImages, modalItems } = useProductImages(product);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [start, setStart] = useState(0);
-  // Quantas posições de início a janela de 3 tem (ex.: 5 fotos → 0, 1, 2).
-  const positions = Math.max(1, allImages.length - PRODUCT_BLOCK_MAX_TILES + 1);
-  const safeStart = Math.min(start, positions - 1);
-  const tiles = allImages.length > 0 ? allImages.slice(safeStart, safeStart + PRODUCT_BLOCK_MAX_TILES) : [null];
-  const hasMore = positions > 1;
+  const count = allImages.length;
+  const hasMore = count > PRODUCT_BLOCK_MAX_TILES;
+  const tiles: { src: string | null; index: number }[] =
+    count === 0
+      ? [{ src: null, index: 0 }]
+      : Array.from({ length: hasMore ? PRODUCT_BLOCK_MAX_TILES + 1 : count }, (_, i) => {
+          const index = (start + i) % count;
+          return { src: allImages[index], index };
+        });
 
   const arrow = (dir: "prev" | "next") => (
     <button
       type="button"
-      onClick={() => setStart((s) => (Math.min(s, positions - 1) + (dir === "next" ? 1 : positions - 1)) % positions)}
+      onClick={() => setStart((s) => (s + (dir === "next" ? 1 : count - 1)) % count)}
       aria-label={t(dir === "next" ? "nextImage" : "previousImage")}
       className={`absolute top-1/2 -translate-y-1/2 z-10 size-6 bg-gray-4 hover:bg-gray-1 transition-all duration-300 ease-in-out flex items-center justify-center rounded-full cursor-pointer ${dir === "next" ? "right-1" : "left-1 rotate-180"}`}
     >
@@ -138,13 +143,14 @@ function ProductImageTiles({ product }: { product: Product }) {
 
   return (
     <>
-      <div className="relative flex shrink-0 gap-3">
-        {tiles.map((src, i) => (
+      {/* 394px = 3 fotos de 112 + 3 vãos de 12 + 22 (1/5) da próxima. */}
+      <div className={`relative flex shrink-0 gap-3 ${hasMore ? "w-[394px] overflow-hidden" : ""}`}>
+        {tiles.map(({ src, index }) => (
           <button
             key={src ?? "fallback"}
             type="button"
             disabled={!src}
-            onClick={() => setOpenIndex(safeStart + i)}
+            onClick={() => setOpenIndex(index)}
             aria-label={product.name}
             className="relative size-[112px] shrink-0 overflow-hidden rounded-lg border border-gray-6 bg-gray-1 enabled:cursor-pointer"
           >
@@ -430,7 +436,8 @@ function ProductCard({
           {missingBadge}
           <div className="flex gap-3">
             <ProductCardGallery product={product} />
-            <div className="flex flex-col justify-between flex-1 min-w-0">
+            {/* Mobile: preço sempre colado no nome; a regra de nome com 2+ linhas é só do desktop. */}
+            <div className="flex flex-col gap-2 flex-1 min-w-0">
               <p className="text-base font-semibold text-gray-12">{product.name}</p>
               {!hidePricing && (
                 <p className="text-sm font-semibold text-gray-11">{priceLine}</p>
@@ -438,8 +445,9 @@ function ProductCard({
             </div>
           </div>
         </div>
-        {selects.map((sel) => (
-          <div key={sel.key} className="p-4 border-t border-gray-6">
+        {/* Linha só entre o produto e a 1ª variação; entre variações, apenas o espaço de 16px. */}
+        {selects.map((sel, index) => (
+          <div key={sel.key} className={index === 0 ? "p-4 border-t border-gray-6" : "px-4 pb-4"}>
             <p className="text-base text-gray-12 mb-2">{sel.title}</p>
             {dropdown(sel, "mobile")}
           </div>

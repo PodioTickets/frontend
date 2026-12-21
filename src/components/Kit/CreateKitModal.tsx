@@ -379,7 +379,7 @@ export function CreateKitModal({
                       value={productName}
                       onChange={(e) => setProductName(e.target.value)}
                       placeholder="Ex: Kit Ultimate — 10K Corrida da Liberdade"
-                      maxLength={100}
+                      maxLength={80}
                       className="h-12 px-3"
                     />
                   </div>

@@ -44,23 +44,41 @@ function renderSection(product: Product) {
 }
 
 describe("Checkout — produto com mais de uma variação (bloco único)", () => {
-  it("ocupa a linha toda, mostra 3 fotos com setas e um select por variação", () => {
+  it("ocupa a linha toda, mostra 3 fotos + parte da próxima com setas e um select por variação", () => {
     const { container } = renderSection(kit());
     expect(container.querySelector(".col-span-2")).not.toBeNull();
-    // Capa repetida na galeria conta uma vez só: 4 fotos únicas → 3 quadros + setas.
+    // Capa repetida na galeria conta uma vez só: 4 fotos únicas → 3 quadros + a 4ª cortada + setas.
     const srcs = () =>
       screen.getAllByRole("button", { name: "Kit Camisa e Short" }).map((b) => b.querySelector("img")?.getAttribute("src"));
-    expect(srcs()).toHaveLength(3);
+    expect(srcs()).toHaveLength(4);
+    expect(srcs()[3]).toContain("4.png");
     expect(srcs()[0]).toContain("capa.png");
     fireEvent.click(screen.getByRole("button", { name: "Próxima imagem" }));
     expect(srcs()[2]).toContain("4.png");
-    fireEvent.click(screen.getByRole("button", { name: "Próxima imagem" })); // ciclo: volta ao começo
-    expect(srcs()[0]).toContain("capa.png");
+    expect(srcs()[3]).toContain("capa.png"); // ciclo: depois da última vem a primeira
     fireEvent.click(screen.getByRole("button", { name: "Imagem anterior" }));
-    expect(srcs()[0]).toContain("2.png");
+    fireEvent.click(screen.getByRole("button", { name: "Imagem anterior" }));
+    expect(srcs()[0]).toContain("4.png");
     expect(screen.getByText("Camisa")).toBeInTheDocument();
     expect(screen.getByText("Short")).toBeInTheDocument();
     expect(screen.getAllByText("Selecione a opção")).toHaveLength(2);
+  });
+
+  it("mobile: preço logo abaixo do nome e linha só antes da 1ª variação", () => {
+    const { container } = render(
+      <ProductsSection
+        title="Produtos adicionais"
+        products={[kit()]}
+        participantIndex={0}
+        selectedVariations={{}}
+        onSelectionChange={vi.fn()}
+        variant="mobile"
+      />,
+    );
+    expect(screen.getByText("Kit Camisa e Short").parentElement).not.toHaveClass("justify-between");
+    expect(screen.getByText("Camisa").parentElement).toHaveClass("border-t");
+    expect(screen.getByText("Short").parentElement).not.toHaveClass("border-t");
+    expect(container.querySelectorAll(".border-t")).toHaveLength(1);
   });
 
   it("com uma variação só, segue no card comum da grade", () => {

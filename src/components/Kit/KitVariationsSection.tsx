@@ -187,19 +187,6 @@ export function KitVariationsSection({
   const texts = TEXTS[kind];
   const [editing, setEditing] = useState<Editing>(null);
   const [stockTarget, setStockTarget] = useState<{ groupKey: string; optionKey: string } | null>(null);
-  /**
-   * Com uma variação já criada, a caixa de sugestões some e fica só a pílula "Adicionar variação"
-   * (Figma 8559:77084); clicar nela reabre a caixa até o próximo chip. Sem variação, a caixa fica fixa.
-   */
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const showPicker = groups.length === 0 || pickerOpen;
-  /** Chip clicado agora: fica verde só como retorno do clique (~0,4s), não como estado. */
-  const [flashedChip, setFlashedChip] = useState<string | null>(null);
-  useEffect(() => {
-    if (!flashedChip) return;
-    const t = setTimeout(() => setFlashedChip(null), 400);
-    return () => clearTimeout(t);
-  }, [flashedChip]);
 
   const updateGroup = (groupKey: string, fn: (g: KitVariationGroup) => KitVariationGroup) =>
     setGroups((prev) => prev.map((g) => (g.key === groupKey ? fn(g) : g)));
@@ -207,11 +194,10 @@ export function KitVariationsSection({
   const removeOption = (groupKey: string, optionKey: string) =>
     updateGroup(groupKey, (g) => ({ ...g, options: g.options.filter((o) => o.key !== optionKey) }));
 
-  const addSuggestion = (s: VariationSuggestion) => {
-    setFlashedChip(s.label);
+  /** Sem sugestão (pílula "Adicionar variação") ou "Personalizar": variação nova já com o nome em edição. */
+  const addVariation = (s: Pick<VariationSuggestion, "groupName" | "options"> = { groupName: null, options: [] }) => {
     const group = createGroup(s.groupName ?? NEW_GROUP_NAME, s.options);
     setGroups((prev) => [...prev, group]);
-    setPickerOpen(false);
     if (s.groupName === null) setEditing({ kind: "group", groupKey: group.key });
   };
 
@@ -418,7 +404,7 @@ export function KitVariationsSection({
                   onClick={() => addOption(group.key)}
                   className="flex h-[52px] w-full cursor-pointer items-center justify-center gap-1 font-family-dm-sans text-sm font-semibold text-gray-11 hover:text-gray-12"
                 >
-                  <Plus className="size-5" />
+                  <Plus className="size-3" />
                   Adicionar opção
                 </button>
               </div>
@@ -427,11 +413,12 @@ export function KitVariationsSection({
           );
         })}
 
-      {hasVariations && !showPicker && (
+      {/* Sugestões só para a 1ª variação; depois, a pílula (Figma 8559:77084) cria direto. */}
+      {hasVariations && groups.length > 0 && (
         <div className="flex justify-end">
           <button
             type="button"
-            onClick={() => setPickerOpen(true)}
+            onClick={() => addVariation()}
             className="flex h-[34px] cursor-pointer items-center gap-2 rounded-full border border-gray-6 bg-gray-1 px-3 font-family-dm-sans text-sm leading-[1.3] text-gray-12 hover:bg-gray-3"
           >
             <Image src="/images/icon-table-add.svg" alt="" width={18} height={18} unoptimized className="shrink-0" />
@@ -440,37 +427,22 @@ export function KitVariationsSection({
         </div>
       )}
 
-      {hasVariations && showPicker && (
+      {hasVariations && groups.length === 0 && (
         <div className="mx-auto flex w-full max-w-fit flex-col items-center gap-4 rounded-xl border-2 border-dashed border-gray-6 p-6">
           <p className="text-center font-family-dm-sans text-base leading-[1.3] text-gray-12">
-            {groups.length === 0 ? "O que o participante vai escolher?" : "Adicionar mais uma variação?"}
+            O que o participante vai escolher?
           </p>
           <div className="flex flex-wrap justify-center gap-2">
-            {texts.suggestions.map((s) => {
-              // Verde só no clique (pressionado + ~0,4s), depois volta ao normal. Tamanho/Cor travam
-              // se já existe grupo com o nome (evita duplicar); "Personalizar" sempre clicável.
-              const flashing = flashedChip === s.label;
-              const locked = s.groupName !== null && groups.some((g) => sameName(g.name, s.groupName!));
-              return (
-                <button
-                  key={s.label}
-                  type="button"
-                  disabled={locked}
-                  onClick={() => addSuggestion(s)}
-                  className={cn(
-                    "rounded-full border px-4 py-3 font-family-dm-sans text-sm font-medium leading-[1.3]",
-                    "transition-colors duration-150",
-                    flashing
-                      ? "border-primary-8 bg-primary-3 text-primary-12"
-                      : "border-gray-6 bg-gray-2 text-gray-12 hover:border-gray-8 active:border-primary-8 active:bg-primary-3 active:text-primary-12",
-                    locked ? "cursor-default" : "cursor-pointer",
-                    locked && !flashing && "opacity-50",
-                  )}
-                >
-                  {s.label}
-                </button>
-              );
-            })}
+            {texts.suggestions.map((s) => (
+              <button
+                key={s.label}
+                type="button"
+                onClick={() => addVariation(s)}
+                className="cursor-pointer rounded-full border border-gray-6 bg-gray-2 px-4 py-3 font-family-dm-sans text-sm font-medium leading-[1.3] text-gray-12 transition-colors duration-150 hover:border-gray-8 active:border-primary-8 active:bg-primary-3 active:text-primary-12"
+              >
+                {s.label}
+              </button>
+            ))}
           </div>
         </div>
       )}
