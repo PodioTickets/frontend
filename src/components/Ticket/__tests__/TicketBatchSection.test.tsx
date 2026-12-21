@@ -1,13 +1,14 @@
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { TicketBatchSection } from "../TicketBatchSection";
 import type { Batch } from "../TicketForm.types";
 
-function setup(batches: Batch[], formErrors: Record<string, string> = {}) {
+function setup(batches: Batch[], formErrors: Record<string, string> = {}, onSaleBatchId?: string | null) {
   const onBatchChange = vi.fn();
   render(
     <TicketBatchSection
       batches={batches}
+      onSaleBatchId={onSaleBatchId}
       formErrors={formErrors}
       onAddBatch={vi.fn()}
       onRemoveBatch={vi.fn()}
@@ -60,6 +61,19 @@ describe("TicketBatchSection — vagas disponíveis", () => {
     expect(screen.getAllByText("--:--")).toHaveLength(2);
     expect(screen.getByText("Horário de início é obrigatório")).toBeInTheDocument();
     expect(screen.getByText("Horário de término é obrigatório")).toBeInTheDocument();
+  });
+
+  it('tag "Em venda" só no lote ativo; sem lote ativo não aparece', () => {
+    const base = { quantity: "10", price: "R$10,00" };
+    const batches: Batch[] = [
+      { ...base, id: "a", startType: "date" },
+      { ...base, id: "b", startType: "previous" },
+    ];
+    setup(batches, {}, "b");
+    expect(screen.getByText("Em venda").parentElement).toHaveTextContent("Lote 2");
+    cleanup();
+    setup(batches, {}, null);
+    expect(screen.queryByText("Em venda")).not.toBeInTheDocument();
   });
 
   it("avisa no lote cujo período cruza com outro", () => {
