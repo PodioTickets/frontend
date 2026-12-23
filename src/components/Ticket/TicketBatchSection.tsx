@@ -99,39 +99,37 @@ export function TicketBatchSection({
                 <label className="text-gray-12 text-sm font-family-dm-sans">
                   Quantidade de vagas disponíveis
                 </label>
-                <Input
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={available}
-                  onChange={(e) => {
-                    const v = e.target.value.replace(/\D/g, "");
-                    onBatchChange(batch.id, "quantity", v ? String(parseInt(v, 10) + sold) : v);
-                    if (v) {
-                      onClearFieldError(`batch_quantity_${batch.id}`);
-                    }
-                  }}
-                  onBlur={() => {
-                    if (!String(batch.quantity).trim())
-                      onSetFieldError(`batch_quantity_${batch.id}`, "Quantidade é obrigatória");
-                  }}
-                  placeholder="Ex: 500"
-                  className={`h-12 ${formErrors[`batch_quantity_${batch.id}`] ? "border-red-8 focus-visible:ring-red-8" : ""}`}
-                />
+                <div className="relative">
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={available}
+                    onChange={(e) => {
+                      const v = e.target.value.replace(/\D/g, "");
+                      onBatchChange(batch.id, "quantity", v ? String(parseInt(v, 10) + sold) : v);
+                      if (v) {
+                        onClearFieldError(`batch_quantity_${batch.id}`);
+                      }
+                    }}
+                    onBlur={() => {
+                      if (!String(batch.quantity).trim())
+                        onSetFieldError(`batch_quantity_${batch.id}`, "Quantidade é obrigatória");
+                    }}
+                    placeholder="Ex: 500"
+                    className={`h-12 ${sold > 0 ? "pr-32" : ""} ${formErrors[`batch_quantity_${batch.id}`] ? "border-red-8 focus-visible:ring-red-8" : ""}`}
+                  />
+                  {/* Mesmo lugar e estilo do contador de caracteres do `Input`. */}
+                  {sold > 0 && (
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-family-dm-sans text-base leading-[1.3] text-gray-11">
+                      {sold} vendida{sold === 1 ? "" : "s"}
+                    </span>
+                  )}
+                </div>
                 {formErrors[`batch_quantity_${batch.id}`] && (
                   <p className="text-red-11 text-sm font-family-dm-sans">
                     {formErrors[`batch_quantity_${batch.id}`]}
                   </p>
-                )}
-                {sold >= 1 && (
-                  <div className="flex items-start gap-1">
-                    <span aria-hidden className="text-gray-11 text-base font-bold font-family-dm-sans leading-[1.3]">·</span>
-                    <span className="text-gray-11 text-base font-normal font-family-dm-sans leading-[1.3]">
-                      {sold} vaga{sold === 1 ? "" : "s"}{" "}
-                      {sold === 1 ? "foi" : "foram"} vendida
-                      {sold === 1 ? "" : "s"}.
-                    </span>
-                  </div>
                 )}
               </div>
 
