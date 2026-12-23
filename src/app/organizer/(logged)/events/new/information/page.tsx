@@ -15,17 +15,18 @@ import {
   clearRegulationPdfDraft,
   loadRegulationPdfDraft,
 } from "@/lib/createEventWizardPersistence";
-import { buildCreateEventBodyFromForm } from "@/lib/createEventDraftSync";
+import { buildCreateEventBodyFromForm, createEventFromForm } from "@/lib/createEventDraftSync";
 import { hasValidCoordinates } from "@/utils/googleMapsGeo";
 import { useOrganizerPermissions } from "@/contexts/OrganizerPermissionsContext";
-import { useOrganizerAppSurface } from "@/contexts/OrganizerAppSurfaceContext";
-import { organizerExternalHref } from "@/lib/organizerPathPresentation";
+import { useOrganizerHref } from "@/hooks/useOrganizerHref";
+import { useIsAdminCreateEventWizard } from "@/hooks/useIsAdminCreateEventWizard";
 import { wouldRegistrationEndBeforeStart, REGISTRATION_END_BEFORE_START_TOAST, isRegistrationStartNotBeforeEvent, REGISTRATION_START_NOT_BEFORE_EVENT_TOAST } from "@/utils/registrationPeriod";
 import { getFriendlyBackendError, isDuplicateEventNameError, DUPLICATE_EVENT_NAME_MESSAGE } from "@/lib/backendErrorMessage";
 
 export default function InformacoesPage() {
   const orgNav = useOrganizerNavigate();
-  const appSurface = useOrganizerAppSurface();
+  const toHref = useOrganizerHref();
+  const isAdminWizard = useIsAdminCreateEventWizard();
   const { isAuthenticated } = useAuth();
   const { formData, updateFormData, errors, setErrors } = useCreateEvent();
   const { hasPermission, loading: permissionsLoading } = useOrganizerPermissions();
@@ -110,6 +111,9 @@ export default function InformacoesPage() {
   const ensureEventNameAvailable = async (rawName: string): Promise<boolean> => {
     const name = rawName.trim();
     if (!name) return true; // vazio → tratado pela validação de obrigatório
+    // O endpoint consulta a organização do USUÁRIO logado; no admin seria a errada.
+    // Lá a duplicidade é acusada pelo próprio save.
+    if (isAdminWizard) return true;
     const seq = ++nameCheckSeq.current;
     const available = await organizerService.checkEventNameAvailability(
       name,
@@ -158,7 +162,7 @@ export default function InformacoesPage() {
         return;
       }
 
-      const createdEvent = await organizerService.createEvent(eventBody as never);
+      const createdEvent = await createEventFromForm(formData, eventBody);
       const newEventId = createdEvent.id;
       updateFormData({ createdEventId: newEventId });
       if (resolvedPdfUrl) {
@@ -181,7 +185,7 @@ export default function InformacoesPage() {
     }
   };
 
-  const eventsListHref = organizerExternalHref("/organizer/events", appSurface);
+  const eventsListHref = toHref("/organizer/events");
 
   return (
     <WizardStepLayout

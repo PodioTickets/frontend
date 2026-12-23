@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useOrganizerNavigate } from "@/hooks/useOrganizerNavigate";
-import { organizerService } from "@/services";
+import { adminService, organizerService } from "@/services";
+import { useIsAdminCreateEventWizard } from "@/hooks/useIsAdminCreateEventWizard";
 import { useWizardAuth } from "@/hooks/useWizardAuth";
 import { useCreateEvent } from "@/contexts/CreateEventContext";
 import { ensureCreateEventSyncedFromDraft } from "@/lib/createEventDraftSync";
@@ -19,6 +20,7 @@ import {
 
 export default function FinancialPage() {
   const orgNav = useOrganizerNavigate();
+  const isAdminWizard = useIsAdminCreateEventWizard();
   const { authChecked } = useWizardAuth();
   const { formData, updateFormData } = useCreateEvent();
   const { openPublishEventModal } = usePublishEventModal();
@@ -42,7 +44,9 @@ export default function FinancialPage() {
     let cancelled = false;
     (async () => {
       try {
-        const { organization } = await organizerService.getOrganization();
+        const organization = isAdminWizard
+          ? await adminService.getOrganizationFeeSettings(formData.organizationId)
+          : (await organizerService.getOrganization()).organization;
         if (cancelled) return;
         const enabled = organization.customFeeEnabled === true;
         const ceiling =

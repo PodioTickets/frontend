@@ -4,7 +4,7 @@ import { CreateEventProvider } from "@/contexts/CreateEventContext";
 import { ReactNode, Suspense, useEffect } from "react";
 import Link from "next/link";
 import { Loading } from "@/components/Loading";
-import { useOrganizerPathname } from "@/hooks/useOrganizerPathname";
+import { useCreateEventWizardPathname } from "@/hooks/useCreateEventWizardPathname";
 import { useOrganizerAppSurface } from "@/contexts/OrganizerAppSurfaceContext";
 import { organizerExternalHref } from "@/lib/organizerPathPresentation";
 import { CheckIcon } from "@/components/Icons/CheckIcon";
@@ -19,7 +19,7 @@ import { isEventFullscreenPreviewPath } from "@/lib/ticketsCheckoutPreviewRoute"
 export const dynamic = 'force-dynamic';
 
 function ConditionalProgressBar() {
-  const pathname = useOrganizerPathname();
+  const pathname = useCreateEventWizardPathname();
   const hideOnMobile = pathname.startsWith("/organizer/events/new")
 
   /* As prévias (ingressos/tópicos) reproduzem a tela do participante: sem
@@ -34,7 +34,7 @@ function ConditionalProgressBar() {
 }
 
 function ProgressBar() {
-  const pathname = useOrganizerPathname();
+  const pathname = useCreateEventWizardPathname();
   const resolveStepIndex = (): number => {
     if (pathname.startsWith("/organizer/events/new/information")) return 0;
     // Etapa "Página" = banner + tópicos (`/new/topics` só redireciona para ela).
@@ -286,7 +286,7 @@ function ProgressBar() {
 }
 
 function CreateEventLayoutInner({ children }: { children: ReactNode }) {
-  const pathname = useOrganizerPathname();
+  const pathname = useCreateEventWizardPathname();
 
   useEffect(() => {
     if (!pathname.startsWith("/organizer/events/new/")) return;

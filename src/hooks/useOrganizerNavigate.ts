@@ -2,8 +2,7 @@
 
 import { useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { useOrganizerAppSurface } from "@/contexts/OrganizerAppSurfaceContext";
-import { organizerExternalHref } from "@/lib/organizerPathPresentation";
+import { useOrganizerHref } from "@/hooks/useOrganizerHref";
 
 /**
  * Navegação com path interno (/organizer/...) mas URL curta no host app (sem 307 extra).
@@ -11,20 +10,20 @@ import { organizerExternalHref } from "@/lib/organizerPathPresentation";
  */
 export function useOrganizerNavigate() {
   const router = useRouter();
-  const appSurface = useOrganizerAppSurface();
+  const toHref = useOrganizerHref();
 
   const push = useCallback(
     (internalPath: string) => {
-      router.push(organizerExternalHref(internalPath, appSurface));
+      router.push(toHref(internalPath));
     },
-    [router, appSurface],
+    [router, toHref],
   );
 
   const replace = useCallback(
     (internalPath: string) => {
-      router.replace(organizerExternalHref(internalPath, appSurface));
+      router.replace(toHref(internalPath));
     },
-    [router, appSurface],
+    [router, toHref],
   );
 
   return useMemo(() => ({ push, replace }), [push, replace]);

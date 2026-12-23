@@ -38,6 +38,8 @@ export interface CreateEventFormData {
   /** Permite que o mesmo CPF leve mais de um ingresso neste evento. */
   allowMultipleTicketsPerCpf: boolean;
   createdEventId: string | null;
+  /** Organização dona do evento, escolhida pelo ADMIN. "" no painel do organizador. */
+  organizationId: string;
   contactEmail: string;
   instagram: string;
   facebook: string;
@@ -89,6 +91,7 @@ const initialFormData: CreateEventFormData = {
   emergencyContactRequired: false,
   allowMultipleTicketsPerCpf: false,
   createdEventId: null,
+  organizationId: "",
   contactEmail: "",
   instagram: "",
   facebook: "",

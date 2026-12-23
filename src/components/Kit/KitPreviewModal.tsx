@@ -42,7 +42,9 @@ export function KitPreviewModal({
       title="Prévia do kit"
       onClose={onClose}
       onBack={onClose}
-      widthClassName="max-w-[1000px]"
+      // Um pouco mais estreito que o modal de kit (1000px), que fica visível atrás.
+      widthClassName="max-w-[920px] md:w-[calc(100%-48px)]"
+      heightClassName="min-h-[min(640px,80vh)]"
       footer={
         <Button type="button" variant="outline" onClick={onClose} className="border-gray-6 px-8 text-gray-12">
           Voltar para a edição

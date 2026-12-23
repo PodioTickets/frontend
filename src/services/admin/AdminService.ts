@@ -3,7 +3,9 @@ import {
   normalizeOrganizationAuditLogItem,
   type OrganizationAuditLogItem,
   type OrganizationAuditLogsPagination,
+  type CreateEventRequest,
 } from "../organizer/OrganizerService";
+import type { Event } from "@/interfaces/event";
 import type { LoginResponse } from "../user/UserService";
 
 const ADMIN_AUDIT_LOGS_PATH =
@@ -1239,6 +1241,30 @@ export class AdminService {
           unique: n(g.unique),
         })),
     };
+  }
+
+  /** Cria um evento (rascunho) em nome de uma organização. Mesmo corpo do `POST /events`. */
+  async createEventForOrganization(
+    organizationId: string,
+    data: CreateEventRequest,
+  ): Promise<Event> {
+    const { data: response } = await this.apiClient.post<{ data: { event: Event } }>(
+      `${ADMIN_ORGANIZATIONS_PATH}/${organizationId}/events`,
+      data,
+    );
+    return response.data.event;
+  }
+
+  /** Taxa personalizada da organização (define o teto da taxa total do evento). */
+  async getOrganizationFeeSettings(
+    organizationId: string,
+  ): Promise<{ customFeeEnabled?: boolean; maxTotalFeePercent?: number | null }> {
+    const { data: response } = await this.apiClient.get<{
+      data: {
+        organization: { customFeeEnabled?: boolean; maxTotalFeePercent?: number | null };
+      };
+    }>(`${ADMIN_ORGANIZATIONS_PATH}/${organizationId}`);
+    return response.data.organization;
   }
 
   async publishEvent(eventId: string): Promise<void> {

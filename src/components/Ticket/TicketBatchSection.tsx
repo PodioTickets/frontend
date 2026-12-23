@@ -11,7 +11,7 @@ import { findOverlappingBatchPeriod, parseLocalYmd } from "./TicketForm.utils";
 
 interface TicketBatchSectionProps {
   batches: Batch[];
-  /** Lote em venda agora (regra do back, como está salvo): recebe a tag "Em venda". */
+  /** Lote em venda agora (regra do back, como está salvo): recebe a tag "Em venda" se houver mais de um lote. */
   onSaleBatchId?: string | null;
   formErrors: Record<string, string>;
   /**
@@ -77,7 +77,7 @@ export function TicketBatchSection({
               <h3 className="flex-1 text-gray-12 text-lg font-bold font-family-dm-sans leading-[1.1]">
                 Lote {index + 1}
               </h3>
-              {batch.id === onSaleBatchId && (
+              {batches.length > 1 && batch.id === onSaleBatchId && (
                 <span className="flex h-[26px] shrink-0 items-center rounded bg-[#21835d] px-2 font-family-dm-sans text-sm font-semibold leading-none text-primary-1">
                   Em venda
                 </span>

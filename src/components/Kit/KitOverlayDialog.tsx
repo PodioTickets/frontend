@@ -19,6 +19,7 @@ export function KitOverlayDialog({
   onClose,
   onBack,
   widthClassName,
+  heightClassName,
   children,
   footer,
 }: {
@@ -30,6 +31,8 @@ export function KitOverlayDialog({
   /** Mostra a seta de voltar à esquerda do título (Prévia do kit). */
   onBack?: () => void;
   widthClassName: string;
+  /** Altura mínima/fixa opcional; sem ela o diálogo acompanha o conteúdo (até 90vh). */
+  heightClassName?: string;
   children: ReactNode;
   footer: ReactNode;
 }) {
@@ -61,6 +64,7 @@ export function KitOverlayDialog({
               className={cn(
                 "pointer-events-auto flex max-h-[90vh] min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-gray-6 bg-gray-1 shadow-[0px_8px_12px_0px_rgba(0,0,0,0.3)]",
                 widthClassName,
+                heightClassName,
               )}
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {

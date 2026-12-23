@@ -77,6 +77,25 @@ export function OrganizerPermissionsProvider({ children }: { children: React.Rea
   );
 }
 
+const ADMIN_PERMISSIONS: OrganizerPermissionsValue = {
+  organization: null,
+  role: null,
+  permissions: ["all"],
+  isOwner: true,
+  loading: false,
+  hasPermission: () => true,
+  refetch: () => {},
+};
+
+/** Telas do organizador reaproveitadas no admin: acesso total, sem buscar `/organizations/me`. */
+export function AdminOrganizerPermissionsProvider({ children }: { children: React.ReactNode }) {
+  return (
+    <OrganizerPermissionsContext.Provider value={ADMIN_PERMISSIONS}>
+      {children}
+    </OrganizerPermissionsContext.Provider>
+  );
+}
+
 export function useOrganizerPermissions() {
   return useContext(OrganizerPermissionsContext);
 }
