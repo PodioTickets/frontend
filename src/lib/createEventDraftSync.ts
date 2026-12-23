@@ -4,7 +4,8 @@ import {
   roundCoordinate,
   buildGoogleMapsLinkFromCoordinates,
 } from "@/utils/googleMapsGeo";
-import { organizerService } from "@/services";
+import { adminService, organizerService } from "@/services";
+import type { Event } from "@/interfaces/event";
 import { organizerNewEventClientPage } from "@/lib/organizerAudit";
 import {
   clearRegulationPdfDraft,
@@ -184,6 +185,20 @@ export function buildCreateEventBodyFromForm(
 }
 
 /**
+ * POST do evento. Com `organizationId` (wizard aberto pelo admin) cria na
+ * organização escolhida; sem ele, na organização do usuário logado.
+ */
+export function createEventFromForm(
+  formData: Pick<CreateEventFormData, "organizationId">,
+  body: Record<string, unknown>,
+): Promise<Event> {
+  const data = body as unknown as Parameters<typeof organizerService.createEvent>[0];
+  return formData.organizationId
+    ? adminService.createEventForOrganization(formData.organizationId, data)
+    : organizerService.createEvent(data);
+}
+
+/**
  * Primeira persistência no servidor: cria o evento e envia regulamento (rascunho),
  * banner e card quando ainda estão como data URL no formulário.
  */
@@ -209,9 +224,7 @@ export async function ensureCreateEventSyncedFromDraft(options: {
     regulationForCreate,
   );
 
-  const event = await organizerService.createEvent(
-    eventData as unknown as Parameters<typeof organizerService.createEvent>[0],
-  );
+  const event = await createEventFromForm(formData, eventData);
   const id = event.id;
   updateFormData({ createdEventId: id });
 

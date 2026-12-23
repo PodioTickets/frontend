@@ -76,6 +76,11 @@ describe("TicketBatchSection — vagas disponíveis", () => {
     expect(screen.queryByText("Em venda")).not.toBeInTheDocument();
   });
 
+  it('com um único lote, não mostra a tag "Em venda" mesmo ele estando ativo', () => {
+    setup([{ id: "a", quantity: "10", price: "R$10,00", startType: "date" }], {}, "a");
+    expect(screen.queryByText("Em venda")).not.toBeInTheDocument();
+  });
+
   it("avisa no lote cujo período cruza com outro", () => {
     const base = { quantity: "10", price: "R$10,00", startType: "date" as const };
     setup([

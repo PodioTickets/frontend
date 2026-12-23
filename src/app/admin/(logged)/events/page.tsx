@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Search, ArrowUpDown } from "lucide-react";
 import { cn } from "@/utils/cn";
 import { getApiClient } from "@/services/base/ApiClient";
@@ -29,6 +30,9 @@ import { SuspendEventModal } from "@/components/Event/SuspendEventModal";
 import { ResumeEventModal } from "@/components/Event/ResumeEventModal";
 import { formatEventListCurrency, formatEventListDate } from "@/lib/eventListFormatters";
 import { Pagination } from "@/components/Pagination";
+import { SelectEventOrganizerModal } from "@/components/Admin/SelectEventOrganizerModal";
+import { useAdminAppSurface } from "@/contexts/AdminAppSurfaceContext";
+import { adminExternalHref } from "@/lib/adminPathPresentation";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -147,6 +151,9 @@ const ITEMS_PER_PAGE = 20;
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function AdminEventsPage() {
+  const router = useRouter();
+  const adminSurface = useAdminAppSurface();
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("PUBLISHED");
@@ -203,6 +210,16 @@ export default function AdminEventsPage() {
     return () => { cancelled = true; };
   }, [page, debouncedSearch, statusFilter, sortBy, sortOrder, fetchKey]);
 
+  const handleCreateForOrganizer = (organizationId: string) => {
+    setCreateModalOpen(false);
+    router.push(
+      adminExternalHref(
+        `/admin/events/new?reset=1&organizationId=${encodeURIComponent(organizationId)}`,
+        adminSurface,
+      ),
+    );
+  };
+
   const openSuspendModal = (ev: AdminEvent) => {
     setSuspendModalEvent(ev);
   };
@@ -249,7 +266,7 @@ export default function AdminEventsPage() {
   const renderMobileActions = (ev: AdminEvent) => {
     if (ev.status === "DRAFT") {
       return (
-        <Link href={`/admin/events/${ev.id}/review/information`} className="block">
+        <Link href={`/admin/events/new?resume=${ev.id}`} className="block">
           <Button variant="outline" className="h-10 w-full border-gray-6 text-gray-12 font-semibold font-family-dm-sans">
             Continuar criação
           </Button>
@@ -366,6 +383,11 @@ export default function AdminEventsPage() {
 
   return (
     <div className="min-h-screen bg-gray-2 pb-10">
+      <SelectEventOrganizerModal
+        open={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        onContinue={handleCreateForOrganizer}
+      />
       <SuspendEventModal
         open={!!suspendModalEvent}
         onClose={() => setSuspendModalEvent(null)}
@@ -384,13 +406,22 @@ export default function AdminEventsPage() {
       <div className="max-w-[1222px] mx-auto w-full">
 
         {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-gray-12 tracking-tight text-2xl font-extrabold font-manrope leading-[1.1]">
-            Eventos
-          </h1>
-          <p className="mt-1 text-gray-11 font-family-dm-sans leading-[1.3] text-sm">
-            Gestão global de eventos na plataforma.
-          </p>
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-gray-12 tracking-tight text-2xl font-extrabold font-manrope leading-[1.1]">
+              Eventos
+            </h1>
+            <p className="mt-1 text-gray-11 font-family-dm-sans leading-[1.3] text-sm">
+              Gestão global de eventos na plataforma.
+            </p>
+          </div>
+          <Button
+            type="button"
+            onClick={() => setCreateModalOpen(true)}
+            className="px-5 text-base font-bold max-sm:w-full"
+          >
+            Criar evento
+          </Button>
         </div>
 
         {/* Filters */}
@@ -586,7 +617,7 @@ export default function AdminEventsPage() {
                         <td className="py-4 px-5 text-center max-w-[200px]">
                           {isCreationDraft ? (
                             <Link
-                              href={`/admin/events/${event.id}/review/information`}
+                              href={`/admin/events/new?resume=${event.id}`}
                             >
                               <Button variant="outline" size="default" className="border-gray-6 text-gray-12 font-semibold font-family-dm-sans h-10 w-full"> Continuar criação</Button>
                             </Link>

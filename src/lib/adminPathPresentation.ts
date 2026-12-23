@@ -25,3 +25,18 @@ export function adminExternalHref(
   const rest = internalHref.slice("/admin".length) || "/";
   return rest === "" ? "/" : rest;
 }
+
+/** Rota interna do wizard de criação de evento no admin (`/admin/events/new...`). */
+export function isAdminCreateEventWizardPath(pathname: string): boolean {
+  return pathname === "/admin/events/new" || pathname.startsWith("/admin/events/new/");
+}
+
+/** `/organizer/...` → `/admin/...` (rotas do wizard, espelhadas no admin). */
+export function organizerToAdminPath(path: string): string {
+  return path.replace(/^\/organizer(?=[/?#]|$)/, "/admin");
+}
+
+/** `/admin/...` → `/organizer/...` (inverso de `organizerToAdminPath`). */
+export function adminToOrganizerPath(path: string): string {
+  return path.replace(/^\/admin(?=[/?#]|$)/, "/organizer");
+}

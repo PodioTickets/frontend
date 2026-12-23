@@ -44,21 +44,23 @@ function renderSection(product: Product) {
 }
 
 describe("Checkout — produto com mais de uma variação (bloco único)", () => {
-  it("ocupa a linha toda, mostra 3 fotos + parte da próxima com setas e um select por variação", () => {
+  it("ocupa a linha toda, mostra 3 fotos + uma cortada em cada ponta com setas e um select por variação", () => {
     const { container } = renderSection(kit());
     expect(container.querySelector(".col-span-2")).not.toBeNull();
-    // Capa repetida na galeria conta uma vez só: 4 fotos únicas → 3 quadros + a 4ª cortada + setas.
+    // Capa repetida na galeria conta uma vez só: 4 fotos únicas → a 1ª cortada na esquerda,
+    // 3 inteiras e a próxima (em ciclo, a 1ª de novo) cortada na direita.
     const srcs = () =>
       screen.getAllByRole("button", { name: "Kit Camisa e Short" }).map((b) => b.querySelector("img")?.getAttribute("src"));
-    expect(srcs()).toHaveLength(4);
-    expect(srcs()[3]).toContain("4.png");
-    expect(srcs()[0]).toContain("capa.png");
+    const expectOrder = (names: string[]) => {
+      expect(srcs()).toHaveLength(names.length);
+      names.forEach((name, i) => expect(srcs()[i]).toContain(name));
+    };
+    expectOrder(["capa.png", "2.png", "3.png", "4.png", "capa.png"]);
     fireEvent.click(screen.getByRole("button", { name: "Próxima imagem" }));
-    expect(srcs()[2]).toContain("4.png");
-    expect(srcs()[3]).toContain("capa.png"); // ciclo: depois da última vem a primeira
+    expectOrder(["2.png", "3.png", "4.png", "capa.png", "2.png"]);
     fireEvent.click(screen.getByRole("button", { name: "Imagem anterior" }));
     fireEvent.click(screen.getByRole("button", { name: "Imagem anterior" }));
-    expect(srcs()[0]).toContain("4.png");
+    expectOrder(["4.png", "capa.png", "2.png", "3.png", "4.png"]);
     expect(screen.getByText("Camisa")).toBeInTheDocument();
     expect(screen.getByText("Short")).toBeInTheDocument();
     expect(screen.getAllByText("Selecione a opção")).toHaveLength(2);

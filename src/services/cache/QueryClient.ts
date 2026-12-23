@@ -169,6 +169,8 @@ export const queryKeys = {
       all: () => [...queryKeys.admin.all, "organizations"] as const,
       list: (params: { page: number; search: string; status: string }) =>
         [...queryKeys.admin.organizations.all(), "list", params] as const,
+      picker: (search: string) =>
+        [...queryKeys.admin.organizations.all(), "picker", search] as const,
       stats: () =>
         [...queryKeys.admin.organizations.all(), "stats"] as const,
     },

@@ -404,7 +404,7 @@ export function KitVariationsSection({
                   onClick={() => addOption(group.key)}
                   className="flex h-[52px] w-full cursor-pointer items-center justify-center gap-1 font-family-dm-sans text-sm font-semibold text-gray-11 hover:text-gray-12"
                 >
-                  <Plus className="size-3" />
+                  <Plus className="size-3" strokeWidth={3} />
                   Adicionar opção
                 </button>
               </div>

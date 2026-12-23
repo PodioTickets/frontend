@@ -3,8 +3,7 @@
 import { useEffect, useRef } from "react";
 import toast from "react-hot-toast";
 import { useOrganizerNavigate } from "@/hooks/useOrganizerNavigate";
-import { useOrganizerAppSurface } from "@/contexts/OrganizerAppSurfaceContext";
-import { organizerExternalHref } from "@/lib/organizerPathPresentation";
+import { useOrganizerHref } from "@/hooks/useOrganizerHref";
 import { organizerService } from "@/services";
 import { useWizardAuth } from "@/hooks/useWizardAuth";
 import { useCreateEvent } from "@/contexts/CreateEventContext";
@@ -35,7 +34,7 @@ function readStoredCreatedEventId(): string | null {
  */
 export default function BannerPage() {
   const orgNav = useOrganizerNavigate();
-  const appSurface = useOrganizerAppSurface();
+  const toHref = useOrganizerHref();
   const { isAuthenticated } = useAuth();
   const { formData, updateFormData } = useCreateEvent();
   const { authChecked } = useWizardAuth();
@@ -88,7 +87,7 @@ export default function BannerPage() {
       banner={{ url: formData.bannerUrl, onUploaded: handleBannerUploaded }}
       previewHref="/organizer/events/new/topics/preview"
       leaveTarget="/organizer/events/new/tickets"
-      backHref={organizerExternalHref("/organizer/events/new/information", appSurface)}
+      backHref={toHref("/organizer/events/new/information")}
       continueFlow={{ label: "Salvar e continuar" }}
     />
   );

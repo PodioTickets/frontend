@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useOrganizerNavigate } from "@/hooks/useOrganizerNavigate";
+import { useIsAdminCreateEventWizard } from "@/hooks/useIsAdminCreateEventWizard";
 import { Loading } from "@/components/Loading";
 import { useCreateEvent } from "@/contexts/CreateEventContext";
 import {
@@ -97,6 +98,7 @@ function formatCEP(raw: string | null | undefined): string {
 export default function CreateEventRedirectPage() {
   const orgNav = useOrganizerNavigate();
   const { clearFormData, updateFormData } = useCreateEvent();
+  const isAdminWizard = useIsAdminCreateEventWizard();
   const handledRef = useRef(false);
 
   useEffect(() => {
@@ -108,6 +110,9 @@ export default function CreateEventRedirectPage() {
 
     if (url.searchParams.get("reset") === "1") {
       clearFormData();
+      // Admin: organizador escolhido no modal "Criar evento".
+      const organizationId = url.searchParams.get("organizationId");
+      if (isAdminWizard && organizationId) updateFormData({ organizationId });
       orgNav.replace(DEFAULT_CREATE_EVENT_WIZARD_PATH);
       return;
     }
@@ -131,6 +136,7 @@ export default function CreateEventRedirectPage() {
         .then(([event, ticketsRes, financial]: [any, any, any]) => {
           updateFormData({
             createdEventId: resumeId,
+            organizationId: isAdminWizard ? (event.organization?.id ?? "") : "",
             name: event.name ?? "",
             eventDate: formatDateOnly(event.eventDate),
             eventTime: formatTimeOnly(event.eventDate),
@@ -201,7 +207,7 @@ export default function CreateEventRedirectPage() {
 
     const last = loadLastCreateEventWizardPath();
     orgNav.replace(last);
-  }, [clearFormData, updateFormData, orgNav]);
+  }, [clearFormData, updateFormData, orgNav, isAdminWizard]);
 
   return <Loading />;
 }
