@@ -484,7 +484,8 @@ export function EventEditTopicsView({
         }
         showDescriptionOnMobile
         backHref={backHref}
-        className="bg-gray-2 flex-1 pb-28 md:pb-44 md:px-[124px] pt-0 mt-0 min-w-0"
+        // Na criação há a linha do stepper logo acima: mesmo respiro da etapa Informações.
+        className={`bg-gray-2 flex-1 pb-28 md:pb-44 md:px-[124px] pt-0 mt-0 min-w-0 ${continueFlow ? "md:mt-10" : ""}`}
         maxWidth="max-w-[843px]"
         actions={
           <>
