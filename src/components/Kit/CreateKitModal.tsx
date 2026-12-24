@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
@@ -131,6 +131,8 @@ export function CreateKitModal({
   /** Erros por variação aparecem só depois de tentar criar/salvar (Figma tela 08). */
   const [showGroupErrors, setShowGroupErrors] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelHeight, setPanelHeight] = useState(0);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -312,6 +314,7 @@ export function CreateKitModal({
             onClick={(e) => e.stopPropagation()}
           >
             <div
+              ref={panelRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby="kit-modal-title"
@@ -554,7 +557,10 @@ export function CreateKitModal({
                         <Button
                           type="button"
                           variant="outline"
-                          onClick={() => setPreviewOpen(true)}
+                          onClick={() => {
+                            setPanelHeight(panelRef.current?.offsetHeight ?? 0);
+                            setPreviewOpen(true);
+                          }}
                           className="h-11 border-gray-6 px-5 font-manrope text-base font-bold text-gray-12"
                         >
                           Visualizar prévia
@@ -624,6 +630,7 @@ export function CreateKitModal({
             imageSrc={productImages[primaryImageIndex] ?? productImages[0] ?? null}
             isIncludedInTicket={isIncludedInTicket}
             basePrice={basePrice}
+            kitModalHeight={panelHeight}
           />
 
           <KitOverlayDialog

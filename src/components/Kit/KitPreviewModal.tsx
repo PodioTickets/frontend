@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { Button } from "@/components/Button";
 import { ImageWithInitialFallback } from "@/components/ImageWithInitialFallback";
 import { ArrowButton } from "../ArrowButton";
@@ -21,6 +22,7 @@ export function KitPreviewModal({
   imageSrc,
   isIncludedInTicket,
   basePrice,
+  kitModalHeight,
 }: {
   open: boolean;
   onClose: () => void;
@@ -30,6 +32,8 @@ export function KitPreviewModal({
   isIncludedInTicket: boolean;
   /** Preço do kit já formatado ("205,75"). */
   basePrice: string;
+  /** Altura (px) do modal de kit que fica atrás, medida ao abrir a prévia. */
+  kitModalHeight: number;
 }) {
   const name = productName.trim() || "Nome do kit";
   const firstPriceLabel = isIncludedInTicket ? "Incluso no ingresso" : `R$ ${basePrice.trim() || "0,00"}`;
@@ -44,7 +48,9 @@ export function KitPreviewModal({
       onBack={onClose}
       // Um pouco mais estreito que o modal de kit (1000px), que fica visível atrás.
       widthClassName="max-w-[920px] md:w-[calc(100%-48px)]"
-      heightClassName="min-h-[min(640px,80vh)]"
+      // Desktop: 80px mais baixo que o modal de kit (40px em cima e embaixo, igual às laterais).
+      heightClassName="max-md:min-h-[min(640px,80vh)] md:h-[calc(var(--kit-modal-h)-80px)] md:max-h-[calc(90vh-80px)]"
+      style={{ "--kit-modal-h": `${kitModalHeight}px` } as CSSProperties}
       footer={
         <Button type="button" variant="outline" onClick={onClose} className="border-gray-6 px-8 text-gray-12">
           Voltar para a edição

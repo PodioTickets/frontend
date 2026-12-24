@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { ArrowButton } from "../ArrowButton";
@@ -20,6 +20,7 @@ export function KitOverlayDialog({
   onBack,
   widthClassName,
   heightClassName,
+  style,
   children,
   footer,
 }: {
@@ -33,6 +34,8 @@ export function KitOverlayDialog({
   widthClassName: string;
   /** Altura mínima/fixa opcional; sem ela o diálogo acompanha o conteúdo (até 90vh). */
   heightClassName?: string;
+  /** Variáveis CSS usadas pelas classes de tamanho (ex.: altura medida do modal de trás). */
+  style?: CSSProperties;
   children: ReactNode;
   footer: ReactNode;
 }) {
@@ -66,6 +69,7 @@ export function KitOverlayDialog({
                 widthClassName,
                 heightClassName,
               )}
+              style={style}
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
                 if (e.key === "Escape") {
