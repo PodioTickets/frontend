@@ -111,7 +111,7 @@ function useProductImages(product: Product) {
 const PRODUCT_BLOCK_MAX_TILES = 3;
 
 /**
- * Fotos do produto lado a lado (112px), no bloco de produto com várias variações. Passando de 3, aparece 1/5
+ * Fotos do produto lado a lado (112px), no bloco de produto com várias variações. Passando de 3, aparece 1/10
  * da próxima (indica que há mais) e setas (mesmo visual da galeria do card comum) andam uma foto por vez, em
  * ciclo: depois da última vem a primeira, então sempre há uma próxima cortada. Clicar abre o carrossel na foto.
  */
@@ -143,8 +143,8 @@ function ProductImageTiles({ product }: { product: Product }) {
 
   return (
     <>
-      {/* 394px = 3 fotos de 112 + 3 vãos de 12 + 22 (1/5) da próxima. */}
-      <div className={`relative flex shrink-0 gap-3 ${hasMore ? "w-[394px] overflow-hidden" : ""}`}>
+      {/* 383px = 3 fotos de 112 + 3 vãos de 12 + 11 (1/10) da próxima. */}
+      <div className={`relative flex shrink-0 gap-3 ${hasMore ? "w-[383px] overflow-hidden" : ""}`}>
         {tiles.map(({ src, index }) => (
           <button
             key={src ?? "fallback"}

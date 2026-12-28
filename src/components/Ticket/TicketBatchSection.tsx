@@ -97,7 +97,7 @@ export function TicketBatchSection({
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="flex flex-col gap-2">
                 <label className="text-gray-12 text-sm font-family-dm-sans">
-                  Quantidade de ingressos disponíveis
+                  Ingressos disponíveis
                 </label>
                 <div className="relative">
                   <Input
