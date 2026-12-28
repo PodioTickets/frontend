@@ -6,13 +6,12 @@ import { Button } from "@/components/Button";
 import { CouponIcon } from "@/components/Icons/CouponIcon";
 import { CopyIcon } from "@/components/Icons/CopyIcon";
 import { PencilIcon } from "@/components/Icons/PencilIcon";
-import { TrashIcon } from "@/components/Icons/TrashIcon";
 import toast from "react-hot-toast";
 import { formatDateBRT } from "@/utils/datetimeBR";
 import { Plus } from "lucide-react";
 import { useClipboard } from "@/hooks/useClipboard";
 import { buildCouponShareLink } from "@/lib/couponShareLink";
-import { useCreateCouponModal, useDeleteCouponModal } from "@/stores/modalStore";
+import { useCreateCouponModal } from "@/stores/modalStore";
 import { Loading } from "@/components/Loading";
 import { Pagination } from "@/components/Pagination";
 
@@ -54,7 +53,6 @@ export function EventCouponsView({
 }) {
   const { copyToClipboard } = useClipboard();
   const { openCreateCouponModal, setOnModalSave } = useCreateCouponModal();
-  const { openDeleteCouponModal } = useDeleteCouponModal();
   const [authChecked, setAuthChecked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [event, setEvent] = useState<any>(null);
@@ -152,28 +150,6 @@ export function EventCouponsView({
       eventId: eventId,
       couponId: coupon.id,
       coupon: coupon,
-    });
-  };
-
-  const handleDeleteCoupon = (couponId: string, couponCode: string) => {
-    if (!canManage) return;
-    openDeleteCouponModal({
-      couponId,
-      couponCode,
-      onConfirm: async () => {
-        if (!eventId) {
-          throw new Error("Evento não encontrado");
-        }
-
-        try {
-          await organizerService.deleteCoupon(eventId, couponId);
-          toast.success("Cupom deletado com sucesso!");
-          loadCoupons();
-        } catch (error: any) {
-          console.error("Error deleting coupon:", error);
-          throw error;
-        }
-      },
     });
   };
 
@@ -410,13 +386,6 @@ export function EventCouponsView({
                                       title="Editar"
                                     >
                                       <PencilIcon className="size-4 text-gray-11" />
-                                    </button>
-                                    <button
-                                      onClick={() => handleDeleteCoupon(coupon.id, coupon.code)}
-                                      className="size-8 rounded-lg bg-red-2 border border-red-6 hover:bg-red-3 flex items-center justify-center transition-colors"
-                                      title="Deletar"
-                                    >
-                                      <TrashIcon className="size-4 text-red-12" />
                                     </button>
                                   </div>
                                 </td>

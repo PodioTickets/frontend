@@ -26,7 +26,7 @@ describe("TicketBatchSection — vagas disponíveis", () => {
     const onBatchChange = setup([
       { id: "a", quantity: "100", quantitySold: 10, price: "R$10,00", startType: "date" },
     ]);
-    expect(screen.getByText("Quantidade de ingressos disponíveis")).toBeInTheDocument();
+    expect(screen.getByText("Ingressos disponíveis")).toBeInTheDocument();
     const input = screen.getByPlaceholderText("Ex: 500");
     expect(input).toHaveValue("90");
 

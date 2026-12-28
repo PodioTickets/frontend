@@ -1430,7 +1430,7 @@ export function CreateCouponModal() {
                 >
                   {/* Editando: no mobile o "Fechar" dá lugar à ação do cupom (fechar segue
                       pelo voltar do header). Já utilizado → desabilitar/reativar; sem uso →
-                      deletar (no desktop, pela lista). */}
+                      deletar. */}
                   {isEditing && isDisabled && (
                     <Button
                       onClick={() => handleChangeStatus("ACTIVE")}
@@ -1454,7 +1454,7 @@ export function CreateCouponModal() {
                     <Button
                       onClick={handleDelete}
                       variant="destructive"
-                      className="h-11 px-5 max-md:flex-1 md:hidden"
+                      className="h-11 px-5 max-md:flex-1 max-md:px-2 md:mr-auto"
                       disabled={isSubmitting}
                     >
                       Deletar cupom

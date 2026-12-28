@@ -11,7 +11,6 @@ vi.mock("@/services", () => ({
 vi.mock("@/hooks/useClipboard", () => ({ useClipboard: () => ({ copyToClipboard: vi.fn() }) }));
 vi.mock("@/stores/modalStore", () => ({
   useCreateCouponModal: () => ({ openCreateCouponModal: vi.fn(), setOnModalSave: vi.fn() }),
-  useDeleteCouponModal: () => ({ openDeleteCouponModal: vi.fn() }),
 }));
 
 import { EventCouponsView } from "../EventCouponsView";
@@ -78,5 +77,8 @@ describe("EventCouponsView", () => {
 
     expect((await screen.findAllByText("Ativo")).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText("Esgotado")).not.toBeInTheDocument();
+    // Excluir só existe dentro da edição do cupom.
+    expect(screen.getByTitle("Editar")).toBeInTheDocument();
+    expect(screen.queryByTitle("Deletar")).not.toBeInTheDocument();
   });
 });

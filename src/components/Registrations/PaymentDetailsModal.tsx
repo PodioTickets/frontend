@@ -46,6 +46,9 @@ export function PaymentDetailsModal() {
   const [resendingEmail, setResendingEmail] = useState(false);
 
   const eventId = data?.eventId as string | undefined;
+  // Evento do pedido p/ estorno/cancelamento: a aba Usuários do admin abre o modal só com o
+  // registrationId. Separado do `eventId`, que também liga as abas do evento no mobile.
+  const orderEventId = eventId ?? paymentDetails?.event?.id;
   const eventName = (data?.eventName as string) || "Evento";
 
   // Obter o ID da registration passada
@@ -391,14 +394,14 @@ export function PaymentDetailsModal() {
    * localmente, fecha o modal e notifica a lista (`orderRefunded`) pra refazer. */
   const handleConfirmCancelOrder = async () => {
     const orderId = paymentDetails?.orderId;
-    if (!eventId || !orderId) {
+    if (!orderEventId || !orderId) {
       toast.error("Pedido não encontrado.");
       return;
     }
     setRefunding(true);
     try {
       const res = await organizerService.refundOrder(
-        eventId,
+        orderEventId,
         orderId,
         "Pedido cancelado pelo organizador via painel",
       );
@@ -417,7 +420,7 @@ export function PaymentDetailsModal() {
       setShowCancelModal(false);
       if (typeof window !== "undefined") {
         window.dispatchEvent(
-          new CustomEvent("orderRefunded", { detail: { orderId, eventId } }),
+          new CustomEvent("orderRefunded", { detail: { orderId, eventId: orderEventId } }),
         );
       }
     } catch (err: unknown) {
@@ -459,14 +462,14 @@ export function PaymentDetailsModal() {
    * pedido sai de ativo). */
   const handleConfirmCancelFreeOrder = async () => {
     const orderId = paymentDetails?.orderId;
-    if (!eventId || !orderId) {
+    if (!orderEventId || !orderId) {
       toast.error("Pedido não encontrado.");
       return;
     }
     setRefunding(true);
     try {
       await organizerService.cancelFreeOrder(
-        eventId,
+        orderEventId,
         orderId,
         "Pedido cancelado pelo organizador via painel",
       );
@@ -479,7 +482,7 @@ export function PaymentDetailsModal() {
       setShowCancelModal(false);
       if (typeof window !== "undefined") {
         window.dispatchEvent(
-          new CustomEvent("orderRefunded", { detail: { orderId, eventId } }),
+          new CustomEvent("orderRefunded", { detail: { orderId, eventId: orderEventId } }),
         );
       }
     } catch (err: unknown) {
