@@ -207,9 +207,9 @@ export function EventCouponsView({
   const getStatusBadge = (status: string) => {
     const statusMap: Record<string, { label: string; className: string }> = {
       ACTIVE: { label: "Ativo", className: "bg-[#21835D] text-[#FBFEFB]" },
-      INACTIVE: { label: "Inativo", className: "bg-gray-5 text-gray-12" },
+      INACTIVE: { label: "Desabilitado", className: "bg-gray-4 text-gray-11" },
       EXPIRED: { label: "Expirado", className: "bg-red-10/20 text-red-11" },
-      // Esgotado = atingiu o limite de uso. Cinza como o "Inativo" (estado
+      // Esgotado = atingiu o limite de uso. Cinza como o "Desabilitado" (estado
       // terminal, não é mais utilizável), porém rótulo próprio.
       SOLD_OUT: { label: "Esgotado", className: "bg-gray-5 text-gray-12" },
     };
