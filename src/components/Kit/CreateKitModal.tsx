@@ -625,11 +625,15 @@ export function CreateKitModal({
           <KitPreviewModal
             open={previewOpen}
             onClose={() => setPreviewOpen(false)}
-            groups={activeGroups}
-            productName={productName}
-            imageSrc={productImages[primaryImageIndex] ?? productImages[0] ?? null}
-            isIncludedInTicket={isIncludedInTicket}
-            basePrice={basePrice}
+            form={{
+              name: productName,
+              images: productImages,
+              primaryImageIndex,
+              isIncludedInTicket,
+              isRequired,
+              basePrice,
+              groups: activeGroups,
+            }}
             kitModalHeight={panelHeight}
           />
 

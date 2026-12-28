@@ -137,7 +137,12 @@ export function ImageCarouselModal({
     if (!isOpen || typeof window === "undefined") return;
     const compute = () => {
       const header = document.querySelector("header");
-      const bar = document.querySelector('[data-mobile-summary-bar="true"]');
+      // Na prévia do organizador a barra é o rodapé do modal, fixo só no mobile.
+      const bar = Array.from(
+        document.querySelectorAll('[data-mobile-summary-bar="true"],[data-fixed-bottom-bar="true"]'),
+      )
+        .reverse()
+        .find((el) => getComputedStyle(el).position === "fixed");
       setViewportInsets({
         top: header?.getBoundingClientRect().height ?? 0,
         bottom: bar?.getBoundingClientRect().height ?? 0,

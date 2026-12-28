@@ -97,7 +97,7 @@ export function TicketBatchSection({
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="flex flex-col gap-2">
                 <label className="text-gray-12 text-sm font-family-dm-sans">
-                  Quantidade de vagas disponíveis
+                  Quantidade de ingressos disponíveis
                 </label>
                 <div className="relative">
                   <Input
@@ -122,7 +122,7 @@ export function TicketBatchSection({
                   {/* Mesmo lugar e estilo do contador de caracteres do `Input`. */}
                   {sold > 0 && (
                     <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-family-dm-sans text-base leading-[1.3] text-gray-11">
-                      {sold} vendida{sold === 1 ? "" : "s"}
+                      {sold} vendido{sold === 1 ? "" : "s"}
                     </span>
                   )}
                 </div>

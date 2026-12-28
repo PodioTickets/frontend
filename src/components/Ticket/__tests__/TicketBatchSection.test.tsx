@@ -26,7 +26,7 @@ describe("TicketBatchSection — vagas disponíveis", () => {
     const onBatchChange = setup([
       { id: "a", quantity: "100", quantitySold: 10, price: "R$10,00", startType: "date" },
     ]);
-    expect(screen.getByText("Quantidade de vagas disponíveis")).toBeInTheDocument();
+    expect(screen.getByText("Quantidade de ingressos disponíveis")).toBeInTheDocument();
     const input = screen.getByPlaceholderText("Ex: 500");
     expect(input).toHaveValue("90");
 
@@ -47,9 +47,9 @@ describe("TicketBatchSection — vagas disponíveis", () => {
   it("mostra as vendidas dentro do campo de vagas, e nada quando não há venda", () => {
     const batch = { id: "a", quantity: "100", price: "R$10,00", startType: "date" as const };
     setup([{ ...batch, quantitySold: 12 }, { ...batch, id: "b", quantitySold: 1 }, { ...batch, id: "c" }]);
-    expect(screen.getByText("12 vendidas").parentElement?.querySelector("input")).toHaveValue("88");
-    expect(screen.getByText("1 vendida")).toBeInTheDocument();
-    expect(screen.getAllByText(/vendidas?$/)).toHaveLength(2);
+    expect(screen.getByText("12 vendidos").parentElement?.querySelector("input")).toHaveValue("88");
+    expect(screen.getByText("1 vendido")).toBeInTheDocument();
+    expect(screen.getAllByText(/vendidos?$/)).toHaveLength(2);
   });
 
   it("lote encerrado que volta da API mostra as vagas salvas, não 0", () => {

@@ -830,6 +830,7 @@ export function CreateProductModal() {
                   {/* Right Column - Preview */}
                   <ProductPreview
                     isIncludedInTicket={isIncludedInTicket}
+                    isRequired={isRequired}
                     groups={activeGroups}
                     buyerCanEditVariation={buyerCanEditVariation}
                     setBuyerCanEditVariation={setBuyerCanEditVariation}

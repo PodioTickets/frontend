@@ -111,10 +111,9 @@ function useProductImages(product: Product) {
 const PRODUCT_BLOCK_MAX_TILES = 3;
 
 /**
- * Fotos do produto lado a lado (112px), no bloco de produto com várias variações. Passando de 3, aparece
- * uma ponta (11px) de foto de cada lado (indica que há mais): começa com a primeira cortada na esquerda, 3
- * inteiras e a próxima cortada na direita. As setas (mesmo visual da galeria do card comum) andam uma foto por
- * vez, em ciclo: depois da última vem a primeira. Clicar abre o carrossel na foto.
+ * Fotos do produto lado a lado (112px), no bloco de produto com várias variações. Passando de 3, aparece 1/5
+ * da próxima (indica que há mais) e setas (mesmo visual da galeria do card comum) andam uma foto por vez, em
+ * ciclo: depois da última vem a primeira, então sempre há uma próxima cortada. Clicar abre o carrossel na foto.
  */
 function ProductImageTiles({ product }: { product: Product }) {
   const t = useT("checkoutInfo");
@@ -126,7 +125,7 @@ function ProductImageTiles({ product }: { product: Product }) {
   const tiles: { src: string | null; index: number }[] =
     count === 0
       ? [{ src: null, index: 0 }]
-      : Array.from({ length: hasMore ? PRODUCT_BLOCK_MAX_TILES + 2 : count }, (_, i) => {
+      : Array.from({ length: hasMore ? PRODUCT_BLOCK_MAX_TILES + 1 : count }, (_, i) => {
           const index = (start + i) % count;
           return { src: allImages[index], index };
         });
@@ -144,17 +143,16 @@ function ProductImageTiles({ product }: { product: Product }) {
 
   return (
     <>
-      {/* 406px = 3 fotos de 112 + 4 vãos de 12 + 11 de foto cortada em cada ponta. */}
-      <div className={`relative flex shrink-0 gap-3 ${hasMore ? "w-[406px] overflow-hidden" : ""}`}>
-        {tiles.map(({ src, index }, position) => (
+      {/* 394px = 3 fotos de 112 + 3 vãos de 12 + 22 (1/5) da próxima. */}
+      <div className={`relative flex shrink-0 gap-3 ${hasMore ? "w-[394px] overflow-hidden" : ""}`}>
+        {tiles.map(({ src, index }) => (
           <button
-            // Com 4 fotos, a mesma aparece nas duas pontas: a repetida precisa de key própria.
-            key={position >= count && src ? `${src}-repeat` : (src ?? "fallback")}
+            key={src ?? "fallback"}
             type="button"
             disabled={!src}
             onClick={() => setOpenIndex(index)}
             aria-label={product.name}
-            className={`relative size-[112px] shrink-0 overflow-hidden rounded-lg border border-gray-6 bg-gray-1 enabled:cursor-pointer ${hasMore && position === 0 ? "-ml-[101px]" : ""}`}
+            className="relative size-[112px] shrink-0 overflow-hidden rounded-lg border border-gray-6 bg-gray-1 enabled:cursor-pointer"
           >
             <ImageWithInitialFallback
               src={src}
@@ -390,11 +388,13 @@ function ProductCard({
   selects,
   variant,
   showMissing,
+  menuInPortal,
 }: {
   product: Product;
   selects: ProductCardSelect[];
   variant: "mobile" | "desktop";
   showMissing: boolean;
+  menuInPortal?: boolean;
 }) {
   const t = useT("checkoutInfo");
   const hidePricing = useHidePricing();
@@ -418,7 +418,7 @@ function ProductCard({
       <Dropdown
         options={sel.options}
         // O bloco de várias variações tem `overflow-hidden` (cantos arredondados): a lista vai para o portal.
-        menuInPortal={triggerVariant === "grid"}
+        menuInPortal={menuInPortal || triggerVariant === "grid"}
         dataAttribute={sel.dataAttribute}
         width="w-full"
         maxHeight="max-h-[200px]"
@@ -517,6 +517,7 @@ function ProductVariationCards({
   getOptionState,
   variant,
   requiredSection,
+  menuInPortal,
 }: {
   product: Product;
   selection: readonly string[];
@@ -524,6 +525,7 @@ function ProductVariationCards({
   getOptionState?: (product: Product, option: ProductOption) => ProductOptionState;
   variant: "mobile" | "desktop";
   requiredSection?: boolean;
+  menuInPortal?: boolean;
 }) {
   const t = useT("checkoutInfo");
   const groups = getVariationGroups(product);
@@ -565,6 +567,7 @@ function ProductVariationCards({
         product={product}
         variant={variant}
         showMissing={false}
+        menuInPortal={menuInPortal}
         selects={[
           {
             key: OPT_OUT_ONLY_GROUP_ID,
@@ -620,6 +623,7 @@ function ProductVariationCards({
       selects={selects}
       variant={variant}
       showMissing={!!requiredSection && missing}
+      menuInPortal={menuInPortal}
     />
   );
 }
@@ -635,6 +639,7 @@ export function ProductsSection({
   getOptionState,
   variant,
   requiredSection,
+  menuInPortal,
 }: {
   title: string;
   products: Product[];
@@ -645,6 +650,8 @@ export function ProductsSection({
   getOptionState?: (product: Product, option: ProductOption, participantIndex: number) => ProductOptionState;
   variant: "mobile" | "desktop";
   requiredSection?: boolean;
+  /** Dentro de modal com rolagem: a lista dos selects abre por cima, sem ser cortada. */
+  menuInPortal?: boolean;
 }) {
   if (products.length === 0) return null;
 
@@ -665,6 +672,7 @@ export function ProductsSection({
             }
             variant={variant}
             requiredSection={requiredSection}
+            menuInPortal={menuInPortal}
           />
         ))}
       </div>
