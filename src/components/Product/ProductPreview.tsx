@@ -1,21 +1,18 @@
 "use client";
 
-import { cn } from "@/utils/cn";
 import { Radio } from "@/components/Radio";
-import { ImageWithInitialFallback } from "@/components/ImageWithInitialFallback";
-import { ArrowButton } from "../ArrowButton";
-import { Dropdown } from "../Dropdown";
 import { CalendarIcon } from "../Icons/CalendarIcon";
 import type { KitVariationGroup } from "../Kit/kitVariationGroups";
+import { CheckoutProductPreview } from "./CheckoutProductPreview";
 
 /**
  * Coluna direita do `CreateProductModal`: configuração de edição da variação pelo
- * comprador (radios + prazo) e a prévia do card do produto (imagem/nome/preço +
- * um dropdown por variação). Apresentacional — todo o estado vem por props.
+ * comprador (radios + prazo) e a prévia do produto (o card real do checkout). Apresentacional — todo o estado vem por props.
  * Extraído no Bloco 3 (Fase 5).
  */
 export function ProductPreview({
   isIncludedInTicket,
+  isRequired,
   groups,
   buyerCanEditVariation,
   setBuyerCanEditVariation,
@@ -28,6 +25,7 @@ export function ProductPreview({
   basePrice,
 }: {
   isIncludedInTicket: boolean;
+  isRequired: boolean;
   /** Vazio = sem variação: nada a escolher nem a alterar depois da compra. */
   groups: KitVariationGroup[];
   buyerCanEditVariation: boolean;
@@ -132,64 +130,17 @@ export function ProductPreview({
       <h3 className="text-lg font-bold font-manrope leading-[1.1] text-gray-12 md:text-xl">
         Prévia
       </h3>
-      <div className="flex w-full flex-col rounded-xl border border-gray-6 bg-gray-2 md:w-[406px]">
-        <div
-          className={cn(
-            "flex items-center gap-3 p-4",
-            hasVariations && "border-b border-gray-6",
-          )}
-        >
-          <div className="relative size-[100px] shrink-0 overflow-hidden rounded border border-gray-6 bg-gray-3">
-            <ImageWithInitialFallback
-              src={productImages[primaryImageIndex] ?? productImages[0] ?? null}
-              alt="Product preview"
-              name={productName || "Nome do produto"}
-              fill
-              sizes="100px"
-              className="size-full border-transparent border-0"
-              letterClassName="text-2xl font-semibold"
-            />
-          </div>
-          <div className="flex flex-col justify-between flex-1 gap-4">
-            <p className="text-gray-12 text-base font-semibold font-manrope leading-[1.1]">
-              {productName || "Nome do produto"}
-            </p>
-            {isIncludedInTicket ? (
-              <p className="text-gray-12 text-base font-manrope leading-[1.1]">
-                Incluso no ingresso
-              </p>
-            ) : (
-              <p className="text-gray-12 text-base font-manrope leading-[1.1]">
-                R$ {basePrice.trim() ? basePrice : "0,00"}
-              </p>
-            )}
-          </div>
-        </div>
-        {hasVariations && (
-          <div className="flex flex-col gap-4 p-4">
-            {groups.map((group) => (
-              <div key={group.key}>
-                {/* O nome da variação é a pergunta que o participante vê. */}
-                <p className="mb-2 text-base text-gray-12">{group.name}</p>
-                <Dropdown
-                  options={group.options.map((o) => ({ id: o.key, label: o.name }))}
-                  menuInPortal
-                  position="bottom"
-                  align="start"
-                  width="w-full"
-                  maxHeight="max-h-[200px]"
-                  trigger={(isOpen: boolean) => (
-                    <div className="flex h-12 w-full cursor-pointer items-center justify-between rounded-lg border border-gray-6 px-3 py-4 transition-colors hover:border-gray-8">
-                      <p className="text-base text-gray-11">Selecione a opção</p>
-                      <ArrowButton isOpen={isOpen} />
-                    </div>
-                  )}
-                />
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <CheckoutProductPreview
+        form={{
+          name: productName.trim() || "Nome do produto",
+          images: productImages,
+          primaryImageIndex,
+          isIncludedInTicket,
+          isRequired,
+          basePrice,
+          groups,
+        }}
+      />
     </div>
   );
 }

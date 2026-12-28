@@ -480,7 +480,7 @@ export function CreateQuestionModal() {
                                 onClick={handleAddOption}
                                 className="flex items-center gap-1 h-11 px-11 text-gray-11 text-base font-semibold font-family-dm-sans hover:text-gray-12 transition-colors"
                               >
-                                <Plus className="size-6" />
+                                <Plus className="size-3" />
                                 Adicionar opção
                               </button>
                             </div>

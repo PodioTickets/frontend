@@ -14,6 +14,7 @@ import { TrashIcon } from "../Icons/TrashIcon";
 import { organizerService } from "@/services";
 import { ArrowButton } from "../ArrowButton";
 import { SelectTicketsModal } from "./SelectTicketsModal";
+import { CouponConfirmDialog } from "./DeleteCouponModal";
 import { cn } from "@/utils/cn";
 import { toCivilDayBRT, brasiliaTodayCivilStart } from "@/utils/datetimeBR";
 import { useCpfList } from "@/hooks/useCpfList";
@@ -46,6 +47,7 @@ export function CreateCouponModal() {
   const [appliesToError, setAppliesToError] = useState("");
   const [applyToProducts, setApplyToProducts] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [confirmDisableOpen, setConfirmDisableOpen] = useState(false);
   const [isMdUp, setIsMdUp] = useState(true);
 
   useLayoutEffect(() => {
@@ -96,6 +98,8 @@ export function CreateCouponModal() {
 
   const isEditing = data?.couponId !== undefined;
   const eventId = data?.eventId;
+  const isDisabled = data?.coupon?.status === "INACTIVE";
+  const isUsed = (data?.coupon?.usageCount ?? 0) > 0;
 
   const hasChanges = useMemo(() => {
     if (!isEditing) {
@@ -149,6 +153,7 @@ export function CreateCouponModal() {
       // após esta abertura do modal.
       userToggledAdvancedRef.current = false;
       setAppliesToError("");
+      setConfirmDisableOpen(false);
       if (isEditing && data?.coupon) {
         // Editing mode - load coupon data
         const c = data.coupon;
@@ -530,6 +535,26 @@ export function CreateCouponModal() {
         if (refresh) await refresh(undefined);
       },
     });
+  };
+
+  // Só o status vai no PATCH: edições não salvas do formulário ficam de fora.
+  const handleChangeStatus = async (status: "ACTIVE" | "INACTIVE") => {
+    if (!eventId || !data?.couponId) return;
+    setIsSubmitting(true);
+    try {
+      await organizerService.updateCoupon(eventId, data.couponId, { status });
+      toast.success(status === "ACTIVE" ? "Cupom reativado com sucesso!" : "Cupom desabilitado com sucesso!");
+      if (onModalSave) await onModalSave(undefined);
+      closeCreateCouponModal();
+    } catch (error: any) {
+      const raw = error.response?.data?.message;
+      toast.error(
+        (Array.isArray(raw) ? raw[0] : raw) ||
+          (status === "ACTIVE" ? "Erro ao reativar cupom" : "Erro ao desabilitar cupom"),
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -1398,15 +1423,34 @@ export function CreateCouponModal() {
                 {/* Footer */}
                 <div
                   className={cn(
-                    "flex shrink-0 items-center gap-3 border-t border-gray-6 bg-gray-1",
+                    "flex shrink-0 items-center gap-3 border-t border-gray-6 bg-gray-2",
                     "max-md:flex-row max-md:p-4 max-md:pb-[max(1rem,env(safe-area-inset-bottom))]",
                     "md:justify-end md:px-5 md:py-3",
                   )}
                 >
-                  {/* Editando: no mobile o "Fechar" dá lugar ao "Deletar cupom"
-                      (fechar segue disponível pelo X/voltar do header); no desktop
-                      mantém o "Fechar" — a exclusão continua acessível pela lista. */}
-                  {isEditing && (
+                  {/* Editando: no mobile o "Fechar" dá lugar à ação do cupom (fechar segue
+                      pelo voltar do header). Já utilizado → desabilitar/reativar; sem uso →
+                      deletar (no desktop, pela lista). */}
+                  {isEditing && isDisabled && (
+                    <Button
+                      onClick={() => handleChangeStatus("ACTIVE")}
+                      className="h-11 bg-yellow-11 px-5 text-yellow-2 hover:bg-yellow-11/90 hover:text-yellow-2 active:bg-yellow-11/80 active:text-yellow-2 max-md:flex-1 max-md:px-2 md:mr-auto"
+                      disabled={isSubmitting}
+                    >
+                      Reativar cupom
+                    </Button>
+                  )}
+                  {isEditing && !isDisabled && isUsed && (
+                    <Button
+                      onClick={() => setConfirmDisableOpen(true)}
+                      variant="destructive"
+                      className="h-11 px-5 max-md:flex-1 max-md:px-2 md:mr-auto"
+                      disabled={isSubmitting}
+                    >
+                      Desabilitar cupom
+                    </Button>
+                  )}
+                  {isEditing && !isDisabled && !isUsed && (
                     <Button
                       onClick={handleDelete}
                       variant="destructive"
@@ -1441,6 +1485,17 @@ export function CreateCouponModal() {
           </>
         )}
       </AnimatePresence>
+
+      <CouponConfirmDialog
+        isOpen={confirmDisableOpen}
+        title={`Desabilitar ${data?.coupon?.code || "cupom automático"}?`}
+        description="Impede temporariamente a utilização deste cupom em novas compras, sem afetar os pedidos já realizados."
+        cancelLabel="Cancelar"
+        confirmLabel="Desabilitar cupom"
+        isSubmitting={isSubmitting}
+        onCancel={() => setConfirmDisableOpen(false)}
+        onConfirm={() => handleChangeStatus("INACTIVE")}
+      />
 
       <SelectTicketsModal
         isOpen={showSelectTicketsModal}
