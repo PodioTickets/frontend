@@ -528,7 +528,13 @@ export function CreateCouponModal() {
     const refresh = onModalSave;
     openDeleteCouponModal({
       couponId,
-      couponCode: code || data?.coupon?.code,
+      // Mesmo nome da lista; código salvo, não a edição em curso.
+      couponName:
+        couponType === "AGE"
+          ? "cupom automático por idade"
+          : couponType === "QUANTITY"
+            ? "cupom automático por quantidade"
+            : data?.coupon?.code || code,
       onConfirm: async () => {
         await organizerService.deleteCoupon(eventId, couponId);
         toast.success("Cupom deletado com sucesso!");

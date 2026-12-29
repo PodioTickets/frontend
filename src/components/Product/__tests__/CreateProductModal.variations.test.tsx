@@ -54,6 +54,15 @@ describe("CreateProductModal — variações iguais às do kit", () => {
     ]);
   });
 
+  it("prévia abre pelo botão, como no kit", () => {
+    modal.data = { eventId: "e1" };
+    render(<CreateProductModal />);
+    setName("Boné");
+    fireEvent.click(screen.getByRole("button", { name: "Visualizar prévia" }));
+    const dialog = screen.getByRole("dialog", { name: "Prévia do produto" });
+    expect(within(dialog).getAllByText("Boné").length).toBeGreaterThan(0);
+  });
+
   it("'Sim' sem variação: erro abaixo da pergunta ao salvar; 'Não' salva []", async () => {
     modal.data = { eventId: "e1" };
     render(<CreateProductModal />);
