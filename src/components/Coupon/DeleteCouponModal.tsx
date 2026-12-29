@@ -47,7 +47,7 @@ export function CouponConfirmDialog({
             <div className="flex flex-col items-center justify-center px-5 pt-6 pb-5 gap-11">
               {/* Conteúdo */}
               <div className="flex flex-col gap-4 items-center justify-center w-full">
-                <p className="font-semibold text-[20px] leading-[1.3] text-gray-12 font-family-dm-sans text-center">
+                <p className="font-semibold text-[20px] leading-[1.3] text-gray-12 font-family-dm-sans text-center max-w-full break-words">
                   {title}
                 </p>
                 <p className="font-normal text-base leading-[1.3] text-gray-11 font-family-dm-sans text-center">
@@ -100,8 +100,8 @@ export function DeleteCouponModal() {
   return (
     <CouponConfirmDialog
       isOpen={isOpen}
-      title="Deletar cupom permanentemente?"
-      description="Esta ação remove o cupom do evento. Você só pode deletar se ele ainda não tiver sido utilizado. Depois de deletar, não será possível recuperar"
+      title={`Deletar ${data?.couponName || "cupom"}`}
+      description="O cupom será excluído permanentemente do evento. Esta ação não poderá ser desfeita."
       cancelLabel="Fechar"
       confirmLabel="Deletar cupom"
       onCancel={closeDeleteCouponModal}

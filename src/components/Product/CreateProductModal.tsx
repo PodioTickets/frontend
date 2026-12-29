@@ -47,6 +47,7 @@ import {
   variationGroupsPayload,
   type KitVariationGroup,
 } from "@/components/Kit/kitVariationGroups";
+import { KitPreviewModal } from "@/components/Kit/KitPreviewModal";
 import { KitVariationsSection } from "@/components/Kit/KitVariationsSection";
 import { useProductLinkedTickets } from "@/components/Product/useProductLinkedTickets";
 import { useProductImageUpload } from "@/components/Product/useProductImageUpload";
@@ -110,6 +111,9 @@ export function CreateProductModal() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [saveConfirmOpen, setSaveConfirmOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelHeight, setPanelHeight] = useState(0);
   /** Edição: carregamento do produto via API ao abrir o modal. */
   const [productFetchStatus, setProductFetchStatus] = useState<
     "idle" | "loading" | "loaded" | "error"
@@ -200,6 +204,7 @@ export function CreateProductModal() {
       setProductFormBaseline(null);
       setProductFetchStatus("idle");
       setSaveConfirmOpen(false);
+      setPreviewOpen(false);
       return;
     }
 
@@ -445,7 +450,7 @@ export function CreateProductModal() {
             transition={{ duration: 0.2 }}
             className="fixed inset-0 z-50 bg-black/60 md:bg-black/90"
             onClick={() => {
-              if (deleteConfirmOpen || saveConfirmOpen) return;
+              if (deleteConfirmOpen || saveConfirmOpen || previewOpen) return;
               closeCreateProductModal();
             }}
           />
@@ -458,6 +463,7 @@ export function CreateProductModal() {
             onClick={(e) => e.stopPropagation()}
           >
             <div
+              ref={panelRef}
               className={cn(
                 "relative flex min-h-0 w-full flex-col overflow-hidden bg-gray-1 shadow-2xl pt-16 md:pt-0",
                 "max-md:h-dvh max-md:max-h-dvh max-md:rounded-none max-md:border-0",
@@ -830,17 +836,16 @@ export function CreateProductModal() {
                   {/* Right Column - Preview */}
                   <ProductPreview
                     isIncludedInTicket={isIncludedInTicket}
-                    isRequired={isRequired}
                     groups={activeGroups}
                     buyerCanEditVariation={buyerCanEditVariation}
                     setBuyerCanEditVariation={setBuyerCanEditVariation}
                     variationChangeDeadlineDays={variationChangeDeadlineDays}
                     setVariationChangeDeadlineDays={setVariationChangeDeadlineDays}
                     variationDeadlineDateLabel={variationDeadlineDateLabel}
-                    productImages={productImages}
-                    primaryImageIndex={primaryImageIndex}
-                    productName={productName}
-                    basePrice={basePrice}
+                    onOpenPreview={() => {
+                      setPanelHeight(panelRef.current?.offsetHeight ?? 0);
+                      setPreviewOpen(true);
+                    }}
                   />
                 </div>
               </div>
@@ -917,6 +922,22 @@ export function CreateProductModal() {
             maxFileSizeMb={PRODUCT_IMAGE_MAX_MB}
             onInvalidFile={() => toast.error(PRODUCT_IMAGE_RULE_ERROR)}
             onCropFailed={(msg) => toast.error(msg)}
+          />
+
+          <KitPreviewModal
+            kind="product"
+            open={previewOpen}
+            onClose={() => setPreviewOpen(false)}
+            form={{
+              name: productName,
+              images: productImages,
+              primaryImageIndex,
+              isIncludedInTicket,
+              isRequired,
+              basePrice,
+              groups: activeGroups,
+            }}
+            kitModalHeight={panelHeight}
           />
 
           <ProductLinkedTicketsConfirmDialog

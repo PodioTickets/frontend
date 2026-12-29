@@ -917,7 +917,7 @@ export function TicketForm({
   };
 
   const handleAddBatch = () => {
-    setBatches([...batches, { id: Date.now().toString(), quantity: "", price: "", startType: "date" }]);
+    setBatches([...batches, { id: Date.now().toString(), quantity: "", price: "", startType: "previous" }]);
   };
 
   const handleRemoveBatch = (batchId: string) => {
@@ -1078,7 +1078,8 @@ export function TicketForm({
         batches: batches.map((b, index) => {
           const priceString = b.price.replace(/[^\d,]/g, "").replace(",", ".");
           const priceInCents = Math.round((parseFloat(priceString) || 0) * 100);
-          const triggerType = b.startType === "previous" ? "AFTER_PREVIOUS_SOLD_OUT" : "BY_TIME";
+          // Lote 1 é sempre por data (o 2 vira 1 quando o primeiro é removido).
+          const triggerType = index > 0 && b.startType === "previous" ? "AFTER_PREVIOUS_SOLD_OUT" : "BY_TIME";
           // Wall-clock do lote enviado como UTC EXPLÍCITO (`Z`) — igual às datas de
           // inscrição do evento. Sem o `Z`, `new Date(...)` no backend usa o fuso LOCAL
           // do servidor e desloca +3h no save (num servidor em America/Sao_Paulo),

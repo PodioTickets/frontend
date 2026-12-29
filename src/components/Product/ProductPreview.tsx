@@ -1,31 +1,26 @@
 "use client";
 
+import { Button } from "@/components/Button";
 import { Radio } from "@/components/Radio";
 import { CalendarIcon } from "../Icons/CalendarIcon";
 import type { KitVariationGroup } from "../Kit/kitVariationGroups";
-import { CheckoutProductPreview } from "./CheckoutProductPreview";
 
 /**
  * Coluna direita do `CreateProductModal`: configuração de edição da variação pelo
- * comprador (radios + prazo) e a prévia do produto (o card real do checkout). Apresentacional — todo o estado vem por props.
+ * comprador (radios + prazo) e o botão "Visualizar prévia" (abre o mesmo modal do kit). Apresentacional — todo o estado vem por props.
  * Extraído no Bloco 3 (Fase 5).
  */
 export function ProductPreview({
   isIncludedInTicket,
-  isRequired,
   groups,
   buyerCanEditVariation,
   setBuyerCanEditVariation,
   variationChangeDeadlineDays,
   setVariationChangeDeadlineDays,
   variationDeadlineDateLabel,
-  productImages,
-  primaryImageIndex,
-  productName,
-  basePrice,
+  onOpenPreview,
 }: {
   isIncludedInTicket: boolean;
-  isRequired: boolean;
   /** Vazio = sem variação: nada a escolher nem a alterar depois da compra. */
   groups: KitVariationGroup[];
   buyerCanEditVariation: boolean;
@@ -33,10 +28,7 @@ export function ProductPreview({
   variationChangeDeadlineDays: string;
   setVariationChangeDeadlineDays: (v: string) => void;
   variationDeadlineDateLabel: string | null;
-  productImages: string[];
-  primaryImageIndex: number;
-  productName: string;
-  basePrice: string;
+  onOpenPreview: () => void;
 }) {
   const hasVariations = groups.length > 0;
   return (
@@ -127,20 +119,17 @@ export function ProductPreview({
         )}
       </div>
 
-      <h3 className="text-lg font-bold font-manrope leading-[1.1] text-gray-12 md:text-xl">
-        Prévia
-      </h3>
-      <CheckoutProductPreview
-        form={{
-          name: productName.trim() || "Nome do produto",
-          images: productImages,
-          primaryImageIndex,
-          isIncludedInTicket,
-          isRequired,
-          basePrice,
-          groups,
-        }}
-      />
+      {/* `pointer-events-auto`: a prévia também abre no modo só leitura. */}
+      <div className="pointer-events-auto">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onOpenPreview}
+          className="h-11 border-gray-6 px-5 font-manrope text-base font-bold text-gray-12"
+        >
+          Visualizar prévia
+        </Button>
+      </div>
     </div>
   );
 }
