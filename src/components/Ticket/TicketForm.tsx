@@ -21,10 +21,6 @@ import { FieldHelpTooltip } from "@/components/Organizer/FieldHelpTooltip";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import type { ModalityTemplate, ModalityGroup } from "@/services/organizer/OrganizerService";
-import {
-  useCreateProductModal,
-  useAddExistingProductsModal,
-} from "@/stores/modalStore";
 import { Loading } from "../Loading";
 import { UnsavedTicketChangesModal } from "./UnsavedTicketChangesModal";
 import { DeleteTicketModal } from "./DeleteTicketModal";
@@ -36,15 +32,11 @@ import {
   useTickets,
   type Ticket,
 } from "@/hooks/useTickets";
-import { useOrganizerPermissions } from "@/contexts/OrganizerPermissionsContext";
 import { TicketBatchSection } from "./TicketBatchSection";
-import { TicketProductsSection } from "./TicketProductsSection";
-import { CreateKitModal, type KitFormPayload } from "@/components/Kit/CreateKitModal";
 
-import type { Batch, ProductData, Product, TicketFormProps } from "./TicketForm.types";
+import type { Batch, TicketFormProps } from "./TicketForm.types";
 import {
   defaultBatch,
-  unwrapSavedProductFromApi,
   isPersistedBatchId,
   findOverlappingBatchPeriod,
   batchPeriodsKey,
@@ -60,7 +52,7 @@ import {
   applyTicketDraftForm,
 } from "./TicketForm.draft";
 
-export type { Batch, TicketFormData, ProductData, Product, TicketFormProps } from "./TicketForm.types";
+export type { Batch, TicketFormData, TicketFormProps } from "./TicketForm.types";
 
 const SALE_START_BEFORE_REGISTRATION_TOAST =
   "A data de início da venda do lote não pode ser anterior à data de início das inscrições.";
@@ -77,16 +69,7 @@ export function TicketForm({
 }: TicketFormProps) {
   const orgNav = useOrganizerNavigate();
   const queryClient = useQueryClient();
-  const { hasPermission } = useOrganizerPermissions();
-  const readOnly = !hasPermission("edit_event") && hasPermission("view_event");
   const { deleteTicket } = useTickets(eventId, !!eventId);
-  const {
-    openCreateProductModal,
-    setOnModalSave: setOnCreateProductSave,
-    setOnModalProductDelete: setOnCreateProductDelete,
-  } = useCreateProductModal();
-  const { openAddExistingProductsModal, setOnModalSave: setOnAddProductsSave } =
-    useAddExistingProductsModal();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -151,7 +134,6 @@ export function TicketForm({
   /* Configurações adicionais: sempre MINIMIZADO ao abrir o formulário (pedido do
    * usuário). Só abre sozinho quando a validação aponta erro num campo de dentro. */
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [hasKit, setHasKit] = useState(initialData?.hasKit || false);
   const [selectedGroupId, setSelectedGroupId] = useState(
     initialData?.selectedGroupId || initialGroupId || "",
   );
@@ -162,9 +144,6 @@ export function TicketForm({
   );
   /** Lote em venda agora, calculado pelo back (null = ingresso novo ou esgotado). */
   const [onSaleBatchId, setOnSaleBatchId] = useState<string | null>(null);
-  const [products, setProducts] = useState<ProductData[]>(
-    initialData?.products || [],
-  );
 
   // Data from API
   const [modalityTemplates, setModalityTemplates] = useState<ModalityTemplate[]>([]);
@@ -225,10 +204,8 @@ export function TicketForm({
         maxPurchaseQuantity,
         autoSoldOutDate,
         autoSoldOutTime,
-        hasKit,
         selectedGroupId,
         batches,
-        products,
       }),
     [
       ticketName,
@@ -244,10 +221,8 @@ export function TicketForm({
       maxPurchaseQuantity,
       autoSoldOutDate,
       autoSoldOutTime,
-      hasKit,
       selectedGroupId,
       batches,
-      products,
     ],
   );
 
@@ -320,14 +295,6 @@ export function TicketForm({
     setFormErrors((p) => ({ ...p, [field]: message }));
   };
 
-  // Refs for product management
-  const productsRef = useRef(products);
-  const isProcessingRef = useRef(false);
-
-  useEffect(() => {
-    productsRef.current = products;
-  }, [products]);
-
   // Load form data from localStorage (only for create mode)
   useEffect(() => {
     if (mode !== "create" || !localStorageKey || !eventId) return;
@@ -351,7 +318,6 @@ export function TicketForm({
         if (parsed.maxPurchaseQuantity) setMaxPurchaseQuantity(parsed.maxPurchaseQuantity);
         if (parsed.autoSoldOutDate) setAutoSoldOutDate(parsed.autoSoldOutDate);
         if (parsed.autoSoldOutTime) setAutoSoldOutTime(parsed.autoSoldOutTime);
-        if (parsed.hasKit !== undefined) setHasKit(parsed.hasKit);
         if (parsed.batches && Array.isArray(parsed.batches))
           setBatches(parsed.batches);
         if (parsed.selectedGroupId) setSelectedGroupId(parsed.selectedGroupId);
@@ -380,7 +346,6 @@ export function TicketForm({
       maxPurchaseQuantity,
       autoSoldOutDate,
       autoSoldOutTime,
-      hasKit,
       batches,
       selectedGroupId,
     };
@@ -406,7 +371,6 @@ export function TicketForm({
     maxPurchaseQuantity,
     autoSoldOutDate,
     autoSoldOutTime,
-    hasKit,
     batches,
     selectedGroupId,
   ]);
@@ -431,10 +395,8 @@ export function TicketForm({
         setMaxPurchaseQuantity,
         setAutoSoldOutDate,
         setAutoSoldOutTime,
-        setHasKit,
         setSelectedGroupId,
         setBatches,
-        setProducts,
       });
       toast.success("Recuperamos um rascunho salvo neste dispositivo.");
     }
@@ -458,10 +420,8 @@ export function TicketForm({
         maxPurchaseQuantity,
         autoSoldOutDate,
         autoSoldOutTime,
-        hasKit,
         selectedGroupId,
         batches,
-        products,
       }),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -552,7 +512,6 @@ export function TicketForm({
             minPurchaseQuantity?: number | null;
             maxPurchaseQuantity?: number | null;
             autoSoldOutAt?: string | null;
-            hasKit?: boolean;
             batches?: Array<{
               id?: string;
               quantity?: number;
@@ -563,8 +522,6 @@ export function TicketForm({
             }>;
             activeBatch?: { id: string } | null;
             activeBatchStatus?: string;
-            products?: ProductData[];
-            productIds?: string[];
           };
 
           setTicketName(ticketData.name || "");
@@ -594,7 +551,6 @@ export function TicketForm({
           setAutoSoldOutDate(ticketData.autoSoldOutAt ? ticketData.autoSoldOutAt.split("T")[0] : "");
           setAutoSoldOutTime(ticketData.autoSoldOutAt ? formatTimeBR(ticketData.autoSoldOutAt) : "");
 
-          setHasKit(ticketData.hasKit || false);
           setOnSaleBatchId(ticketData.activeBatchStatus === "AVAILABLE" ? ticketData.activeBatch?.id ?? null : null);
 
           if (ticketData.batches && Array.isArray(ticketData.batches) && ticketData.batches.length > 0) {
@@ -626,29 +582,6 @@ export function TicketForm({
             setBatches(loadedBatches.length > 0 ? loadedBatches : [defaultBatch]);
           }
 
-          if (ticketData.products && Array.isArray(ticketData.products)) {
-            setProducts(ticketData.products);
-          } else if (ticketData.productIds && Array.isArray(ticketData.productIds)) {
-            try {
-              const productsResponse = await organizerService.getProducts(eventId);
-              const allProducts = productsResponse?.products || [];
-              const loadedProducts = ticketData.productIds
-                .map((id: string) => allProducts.find((p: Product) => p.id === id))
-                .filter((p): p is Product => p != null)
-                .map(
-                  (p: Product): ProductData => ({
-                    id: p.id,
-                    product: p,
-                    productId: p.id,
-                    ticketId: ticketId || "",
-                  }),
-                );
-              setProducts(loadedProducts);
-            } catch (e) {
-              console.error("Error loading products:", e);
-            }
-          }
-
           const draftForm = readTicketDraft(eventId, "edit", ticketId);
           if (draftForm) {
             applyTicketDraftForm(draftForm, {
@@ -665,10 +598,8 @@ export function TicketForm({
               setMaxPurchaseQuantity,
               setAutoSoldOutDate,
               setAutoSoldOutTime,
-              setHasKit,
               setSelectedGroupId,
               setBatches,
-              setProducts,
             });
             toast.success("Recuperamos um rascunho salvo neste dispositivo.");
           }
@@ -685,171 +616,6 @@ export function TicketForm({
 
     loadTicket();
   }, [mode, ticketId, eventId, modalityTemplates, orgNav, backUrl]);
-
-  // Produto/kit salvo (modal de produto ou de kit) → entra ou é atualizado na lista do ingresso.
-  const upsertSavedProduct = useCallback(async (data: { product?: unknown }) => {
-    try {
-      const entity = unwrapSavedProductFromApi(data?.product);
-      if (!entity) {
-        toast.error("Não foi possível obter os dados do produto após salvar.");
-        return;
-      }
-
-      let formattedBasePrice: string | undefined = undefined;
-      const bp = entity.basePrice;
-      if (bp !== undefined && bp !== null) {
-        if (typeof bp === "number") {
-          formattedBasePrice = (bp / 100).toFixed(2).replace(".", ",");
-        } else if (typeof bp === "string") {
-          formattedBasePrice = bp;
-        }
-      }
-
-      const id = String(entity.id ?? "").trim();
-      const name = String(entity.name ?? "").trim();
-      const normalizedProduct: Product = {
-        id,
-        name,
-        image: typeof entity.image === "string" ? entity.image : undefined,
-        isIncludedInTicket: entity.isIncludedInTicket !== false,
-        basePrice: formattedBasePrice,
-        isKit: entity.isKit === true,
-      };
-
-      if (!id || !name) {
-        toast.error("Dados do produto inválidos");
-        return;
-      }
-
-      setProducts((prevProducts) => {
-        const existingIndex = prevProducts.findIndex(
-          (p) => p.productId === normalizedProduct.id,
-        );
-        if (existingIndex >= 0) {
-          const updated = [...prevProducts];
-          updated[existingIndex] = {
-            id: normalizedProduct.id,
-            product: normalizedProduct,
-            productId: normalizedProduct.id,
-            ticketId: prevProducts[existingIndex].ticketId,
-          };
-          return updated;
-        }
-        return [
-          ...prevProducts,
-          {
-            id: normalizedProduct.id,
-            product: normalizedProduct,
-            productId: normalizedProduct.id,
-            ticketId: ticketId || "",
-          },
-        ];
-      });
-
-      // Invalida o cache de produtos para que a lista de tickets mostre a imagem atualizada ao voltar
-      void queryClient.invalidateQueries({ queryKey: queryKeys.events.products(eventId) });
-    } catch (error) {
-      console.error("Error in createProductCallback:", error);
-    }
-  }, [queryClient, eventId, ticketId]);
-
-  // Modal de kit: `kit` = produto completo da API (com `variationGroups`) na edição.
-  const [kitModal, setKitModal] = useState<{ kit?: { id: string } & Record<string, unknown> } | null>(null);
-  const openKitModal = useCallback(
-    async (productId?: string) => {
-      if (!productId) return setKitModal({});
-      try {
-        setKitModal({ kit: await organizerService.getProductById(productId) });
-      } catch {
-        toast.error("Não foi possível carregar o kit");
-      }
-    },
-    [],
-  );
-  const saveKit = useCallback(
-    async (payload: KitFormPayload) => {
-      const id = kitModal?.kit?.id;
-      const saved = id
-        ? await organizerService.updateProduct(eventId, id, payload)
-        : await organizerService.createProduct(eventId, { ...payload, isKit: true });
-      await upsertSavedProduct({ product: saved });
-      toast.success(id ? "Kit atualizado" : "Kit criado");
-      setKitModal(null);
-    },
-    [kitModal, eventId, upsertSavedProduct],
-  );
-  const deleteKit = useCallback(async () => {
-    const id = kitModal?.kit?.id;
-    if (!id) return;
-    await organizerService.deleteProduct(eventId, id);
-    setProducts((prev) => prev.filter((p) => p.productId !== id));
-    toast.success("Kit excluído");
-    setKitModal(null);
-  }, [kitModal, eventId]);
-
-  // Setup modal callbacks
-  useEffect(() => {
-    const createProductCallback = upsertSavedProduct;
-
-    const addProductsCallback = async (data: { products?: Product[] }) => {
-      if (isProcessingRef.current) return;
-      isProcessingRef.current = true;
-
-      try {
-        if (data?.products && Array.isArray(data.products) && data.products.length > 0) {
-          const currentProducts = productsRef.current;
-          const existingIds = new Set(currentProducts.map((p) => p.id));
-          const newProducts = data.products.filter((p) => p && p.id && !existingIds.has(p.id));
-
-          if (newProducts.length > 0) {
-            setProducts((prevProducts) => {
-              const prevIds = new Set(prevProducts.map((p) => p.productId));
-              const finalNewProducts = newProducts.filter((p) => !prevIds.has(p.id));
-              if (finalNewProducts.length > 0) {
-                return [
-                  ...prevProducts,
-                  ...finalNewProducts.map((p) => ({
-                    id: p.id,
-                    product: p,
-                    productId: p.id,
-                    ticketId:
-                      prevProducts.find((pp) => pp.productId === p.id)?.ticketId || "",
-                  })),
-                ];
-              }
-              return prevProducts.map((p) => ({ ...p }));
-            });
-            toast.success(`${newProducts.length} produto(s) adicionado(s) ao ingresso`);
-          } else {
-            toast.error("Produto(s) já adicionado(s) ao ingresso");
-          }
-        }
-      } catch (error) {
-        console.error("Error in addProductsCallback:", error);
-        throw error;
-      } finally {
-        setTimeout(() => {
-          isProcessingRef.current = false;
-        }, 100);
-      }
-    };
-
-    const deleteProductCallback = async (payload: { productId?: string }) => {
-      const id = String(payload?.productId ?? "").trim();
-      if (!id) return;
-      setProducts((prev) => prev.filter((p) => p.productId !== id));
-    };
-
-    setOnCreateProductSave(createProductCallback);
-    setOnCreateProductDelete(deleteProductCallback);
-    setOnAddProductsSave(addProductsCallback);
-
-    return () => {
-      setOnCreateProductSave(undefined);
-      setOnCreateProductDelete(undefined);
-      setOnAddProductsSave(undefined);
-    };
-  }, [setOnCreateProductSave, setOnCreateProductDelete, setOnAddProductsSave, ticketId, upsertSavedProduct]);
 
   const isEdit = mode === "edit";
 
@@ -901,10 +667,8 @@ export function TicketForm({
         maxPurchaseQuantity,
         autoSoldOutDate,
         autoSoldOutTime,
-        hasKit,
         selectedGroupId,
         batches,
-        products,
       };
       writeTicketDraft(eventId, mode, ticketId, formPayload);
       toast.success("Rascunho salvo neste dispositivo. Expira em 24 horas ou ao salvar o ingresso.");
@@ -1047,6 +811,8 @@ export function TicketForm({
       const descriptionToPersist = (
         isEditingDescription ? editingDescription : ticketDescription
       ).trim();
+      // Produtos do ingresso (`hasKit`/`productIds`) ficam de fora: quem vincula é a etapa
+      // Produtos, e o back preserva o vínculo quando os campos não vêm.
       const ticketData = {
         name: ticketName.trim(),
         description: isEdit ? descriptionToPersist : (descriptionToPersist || undefined),
@@ -1073,8 +839,6 @@ export function TicketForm({
         autoSoldOutAt: autoSoldOutDate
           ? `${autoSoldOutDate}T${autoSoldOutTime || "23:59"}:00.000Z`
           : (isEdit ? null : undefined),
-        hasKit: hasKit || false,
-        productIds: products.map((p) => p.productId),
         batches: batches.map((b, index) => {
           const priceString = b.price.replace(/[^\d,]/g, "").replace(",", ".");
           const priceInCents = Math.round((parseFloat(priceString) || 0) * 100);
@@ -1141,9 +905,6 @@ export function TicketForm({
         );
       }
 
-      // Products SIM precisa invalidar — não foi atualizado pelo PATCH.
-      await queryClient.invalidateQueries({ queryKey: queryKeys.events.products(eventId) });
-
       // Invalida o bundle de tickets pro backend re-joinar os produtos relacionados
       // (com `images`, ordem, categoria). A resposta do POST/PATCH pode vir sem o
       // join completo, deixando o card sem imagens dos produtos atrelados.
@@ -1178,10 +939,8 @@ export function TicketForm({
           maxPurchaseQuantity,
           autoSoldOutDate,
           autoSoldOutTime,
-          hasKit,
           selectedGroupId,
           batches,
-          products,
         }),
       );
       isDirtyRef.current = false;
@@ -1501,47 +1260,6 @@ export function TicketForm({
             onBatchSalePeriodChange={handleBatchSalePeriodChange}
             onClearFieldError={clearFieldError}
             onSetFieldError={setFieldError}
-          />
-
-          {/* Kit */}
-          <div className="flex flex-col gap-4">
-            <label className="text-gray-12 text-base font-family-dm-sans leading-[1.1]">
-              Este ingresso possui kit?
-            </label>
-            <div className="flex gap-4">
-              <div className="flex items-center gap-2">
-                <Radio name="hasKit" checked={hasKit} onChange={() => setHasKit(true)} />
-                <span className="text-gray-12 text-base font-family-dm-sans">Sim</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Radio name="hasKit" checked={!hasKit} onChange={() => setHasKit(false)} />
-                <span className="text-gray-12 text-base font-family-dm-sans">Não</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Produtos do kit (produtos e kits) */}
-          {(hasKit || products.length > 0) && (
-            <TicketProductsSection
-              onOpenKit={openKitModal}
-              products={products}
-              setProducts={setProducts}
-              eventId={eventId}
-              ticketName={ticketName}
-              selectedGroupLabel={selectedGroupLabel || ""}
-              openCreateProductModal={openCreateProductModal}
-              openAddExistingProductsModal={openAddExistingProductsModal}
-              readOnly={readOnly}
-            />
-          )}
-          <CreateKitModal
-            isOpen={kitModal !== null}
-            onClose={() => setKitModal(null)}
-            eventId={eventId}
-            kit={kitModal?.kit}
-            readOnly={readOnly}
-            onSave={saveKit}
-            onDelete={kitModal?.kit ? deleteKit : undefined}
           />
 
           {/* Configurações adicionais — mesmo markup do formulário do evento

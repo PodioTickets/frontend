@@ -49,7 +49,7 @@ export default function QuestionnairePage() {
   }, [setOnModalSave, loadQuestions]);
 
   const handleBack = () => {
-    orgNav.push("/organizer/events/new/tickets");
+    orgNav.push("/organizer/events/new/products");
   };
 
   const handleCreateQuestion = () => {

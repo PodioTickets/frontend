@@ -28,28 +28,8 @@ export interface TicketFormData {
   /** Esgotamento automático: data "YYYY-MM-DD" e hora "HH:mm" ("" = sem esgotamento). */
   autoSoldOutDate?: string;
   autoSoldOutTime?: string;
-  hasKit: boolean;
   selectedGroupId: string;
   batches: Batch[];
-  products: ProductData[];
-}
-
-export interface ProductData {
-  id: string;
-  product: Product;
-  productId: string;
-  ticketId: string;
-}
-
-export interface Product {
-  id: string;
-  name: string;
-  image?: string;
-  /** API retorna em centavos (number); exibição em reais */
-  basePrice?: number | string;
-  isIncludedInTicket?: boolean;
-  /** Kit (editado no modal de kit; itens como variações) × produto. P/ o participante, iguais. */
-  isKit?: boolean;
 }
 
 export interface TicketFormProps {

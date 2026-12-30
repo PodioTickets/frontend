@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import { useOrganizerNavigate } from "@/hooks/useOrganizerNavigate";
 import { useCreateEvent } from "@/contexts/CreateEventContext";
 import { organizerService } from "@/services";
@@ -61,9 +62,11 @@ export default function CreateTicketsCheckoutPreviewPage() {
       });
   }, [eventId]);
 
+  /** A prévia abre da etapa Ingressos ou do drawer de imagens da etapa Produtos. */
+  const returnStep = useSearchParams().get("from") === "products" ? "products" : "tickets";
   const handleBack = useCallback(() => {
-    orgNav.push("/organizer/events/new/tickets");
-  }, [orgNav]);
+    orgNav.push(`/organizer/events/new/${returnStep}`);
+  }, [orgNav, returnStep]);
 
   if (loading) {
     return (

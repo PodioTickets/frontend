@@ -5,7 +5,7 @@
 
 export const LOTS_NEAR_DEPLETION_PAGE_SIZE = 4;
 export const TICKETS_WITH_LOTS_PAGE_SIZE = 10;
-export const TICKET_RANKING_PAGE_SIZE = 4;
+export const TICKET_RANKING_PAGE_SIZE = 5;
 
 /**
  * Variação semana-a-semana em % (valor absoluto arredondado).

@@ -2,18 +2,16 @@ import { useCallback, useRef, useState } from "react";
 import type { ImageUploadWithCropRef } from "@/components/ImageUploadWithCrop";
 
 /**
- * Estado e handlers de upload/galeria de imagens do produto (`CreateProductModal`).
- * Extraído no Bloco 3 (Fase 2). Dono de `productImages`/`primaryImageIndex` +
- * os refs do crop; expõe os setters pra que a hidratação/reset do formulário
- * (ainda no componente) populem/limpem as imagens.
+ * Estado e handlers de upload/galeria de imagens do produto (`ProductForm`).
+ * Dono de `productImages`/`primaryImageIndex` + os refs do crop.
  *
  * - `handleProductCropped`: recebe o arquivo recortado → dataURL; substitui no
  *   índice alvo (`cropTargetIndexRef`) ou anexa; a 1ª foto vira primária.
  * - `handleDrop`/`handleDragOver`: arrastar-e-soltar abre o cropper.
  */
-export function useProductImageUpload() {
-  const [productImages, setProductImages] = useState<string[]>([]);
-  const [primaryImageIndex, setPrimaryImageIndex] = useState(0);
+export function useProductImageUpload(initialImages: string[] = [], initialPrimaryIndex = 0) {
+  const [productImages, setProductImages] = useState<string[]>(initialImages);
+  const [primaryImageIndex, setPrimaryImageIndex] = useState(initialPrimaryIndex);
   const productCropRef = useRef<ImageUploadWithCropRef>(null);
   /** null = adicionar nova foto; number = substituir foto naquele índice */
   const cropTargetIndexRef = useRef<number | null>(null);

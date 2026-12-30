@@ -97,7 +97,7 @@ export default function ReviewTopicsPage() {
     beginNavigationAfterSave,
     dismissLeavePrompt,
   } = useUnsavedLeaveGuard(isDirty, {
-    navigateTarget: `/admin/events/${eventId}/review/tickets`,
+    navigateTarget: `/admin/events/${eventId}/review/products`,
     onDiscard: discardLocalChanges,
   });
 

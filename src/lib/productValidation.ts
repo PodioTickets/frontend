@@ -1,5 +1,5 @@
 /**
- * Lógica PURA do formulário de produto (extraída do `CreateProductModal` no
+ * Lógica PURA do formulário de produto (extraída do formulário de produto no
  * Bloco 3). Sem React, sem toast, sem I/O → testável isoladamente. O componente
  * mantém os efeitos colaterais (toast/estado) e delega as regras pra cá.
  */

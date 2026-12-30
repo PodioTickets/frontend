@@ -139,7 +139,7 @@ export default function EditQuestionnairePage() {
     beginNavigationAfterSave,
     dismissLeavePrompt,
   } = useUnsavedLeaveGuard(isDirty, {
-    navigateTarget: `/organizer/events/${eventId}/edit/tickets`,
+    navigateTarget: `/organizer/events/${eventId}/edit/products`,
     onDiscard: discardLocalChanges,
   });
 

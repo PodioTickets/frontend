@@ -28,7 +28,7 @@ import {
 } from "@/lib/eventTopicSections";
 
 /**
- * Etapa "Página" do evento (Figma 8248:176586): Banner + Tópicos numa tela só (antes
+ * Etapa "Página" do evento (Figma 8474:268597): Banner + Tópicos numa tela só (antes
  * eram 2 etapas). Compartilhada entre admin e organizer, na edição e na criação.
  * O chamador injeta `navigate` + `eventBasePath` (ex.: `/admin/events/<id>`).
  * "Salvar alterações" sobe o banner novo (se escolhido) e salva os tópicos.
@@ -485,8 +485,9 @@ export function EventEditTopicsView({
         showDescriptionOnMobile
         backHref={backHref}
         // Na criação há a linha do stepper logo acima: mesmo respiro da etapa Informações.
-        className={`bg-gray-2 flex-1 pb-28 md:pb-44 md:px-[124px] pt-0 mt-0 min-w-0 ${continueFlow ? "md:mt-10" : ""}`}
-        maxWidth="max-w-[843px]"
+        className={`bg-gray-2 flex-1 pb-28 md:pb-44 pt-0 mt-0 min-w-0 ${continueFlow ? "md:mt-10 md:px-5 2xl:px-0" : "md:px-0"}`}
+        maxWidth="max-w-full"
+        actionsClassName="mt-2"
         actions={
           <>
             <Button
@@ -496,14 +497,14 @@ export function EventEditTopicsView({
                 writeTopicsPreviewDraft({ v: 1, eventId, sections });
                 navigate(previewHref);
               }}
-              className="h-[52px] w-full border-gray-6 font-manrope text-base font-bold text-gray-12 max-md:h-12 md:w-auto md:px-11 md:text-[20px] disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-[52px] w-full border-gray-6 font-manrope text-base font-bold text-gray-12 max-md:h-12 md:w-auto md:px-8 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Prévia
             </Button>
             <Button
               onClick={() => void handlePrimary()}
               disabled={saving || loading || (!continueFlow && !isDirty)}
-              className="h-[52px] w-full font-manrope text-base font-bold max-md:h-12 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:px-11 md:text-[20px]"
+              className="h-[52px] w-full font-manrope text-base font-bold max-md:h-12 disabled:cursor-not-allowed disabled:bg-gray-4 disabled:text-gray-10 disabled:opacity-100 disabled:shadow-none md:w-auto md:px-11 md:text-[20px]"
             >
               {saving
                 ? "Salvando..."
@@ -527,9 +528,9 @@ export function EventEditTopicsView({
                 pendingFile={pendingBanner}
                 onPendingFileChange={setPendingBanner}
               />
-              <div className="flex flex-col gap-3 pb-6">
-                <h2 className="font-manrope text-xl font-bold leading-[1.1] text-gray-12">Tópicos</h2>
-                <p className="font-family-dm-sans text-sm leading-[1.3] text-gray-11 md:text-base">
+              <div className="flex flex-col gap-3 pb-4">
+                <h2 className="font-manrope text-lg font-semibold leading-[1.1] text-gray-12 [text-box-edge:cap_alphabetic] [text-box-trim:trim-both]">Tópicos</h2>
+                <p className="font-family-dm-sans text-sm leading-[1.3] text-gray-11 md:text-base [text-box-edge:cap_alphabetic] [text-box-trim:trim-both]">
                   Blocos de texto que aparecem abaixo do banner, na ordem em que você criar
                 </p>
               </div>
@@ -541,11 +542,11 @@ export function EventEditTopicsView({
             onEditTopic={handleEditTopic}
           />
 
-          <div className="flex w-full items-center justify-center py-10 max-md:py-10">
+          <div className="flex w-full items-center justify-center pt-6 max-md:pb-10">
             <Button
               variant="outline"
               onClick={() => handleOpenModal()}
-              className="h-12 w-full max-w-full gap-2 border-gray-6 font-manrope text-base font-bold text-gray-12 md:w-auto md:px-11 md:text-lg"
+              className="h-12 w-full max-w-full gap-2 border-gray-6 font-manrope text-base font-bold text-gray-12 md:w-auto md:px-11 md:text-lg md:has-[>svg]:px-11"
             >
               <Plus className="size-5 shrink-0" />
               <span className="md:hidden">Adicione mais um tópico</span>

@@ -51,6 +51,7 @@ export function getEditStepOptions(eventId: string, onLinkClick?: () => void): E
     { id: "informacoes", label: "Informações", href: `/organizer/events/${eventId}/edit`, onClick: onLinkClick },
     { id: "banner", label: "Página", href: `/organizer/events/${eventId}/edit/banner`, onClick: onLinkClick },
     { id: "ingressos", label: "Ingressos", href: `/organizer/events/${eventId}/edit/tickets`, onClick: onLinkClick },
+    { id: "produtos", label: "Produtos", href: `/organizer/events/${eventId}/edit/products`, onClick: onLinkClick },
     { id: "questionario", label: "Questionário", href: `/organizer/events/${eventId}/edit/questionnaire`, onClick: onLinkClick },
     // Espelha o passo 6 do `EditProgressBar`. Rótulo "Pagamento" segue o stepper do
     // organizador (o admin usa "Financeiro" no menu equivalente).

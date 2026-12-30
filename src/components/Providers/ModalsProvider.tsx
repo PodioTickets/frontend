@@ -41,16 +41,6 @@ const DeleteQuestionModal = dyn(() =>
     default: m.DeleteQuestionModal,
   })),
 );
-const CreateProductModal = dyn(() =>
-  import("@/components/Product/CreateProductModal").then((m) => ({
-    default: m.CreateProductModal,
-  })),
-);
-const AddExistingProductsModal = dyn(() =>
-  import("@/components/Product/AddExistingProductsModal").then((m) => ({
-    default: m.AddExistingProductsModal,
-  })),
-);
 const CreateCouponModal = dyn(() =>
   import("@/components/Coupon/CreateCouponModal").then((m) => ({
     default: m.CreateCouponModal,
@@ -118,8 +108,6 @@ export function ModalsProvider() {
       <TopicModal />
       <CreateQuestionModal />
       <DeleteQuestionModal />
-      <CreateProductModal />
-      <AddExistingProductsModal />
       <CreateCouponModal />
       <DeleteCouponModal />
       <CreateVoucherModal />
@@ -145,8 +133,6 @@ export {
   useTopicModal,
   useCreateQuestionModal,
   useDeleteQuestionModal,
-  useCreateProductModal,
-  useAddExistingProductsModal,
   useViewVoucherModal,
   usePublishEventModal,
   useViewRegistrationModal,

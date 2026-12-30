@@ -161,7 +161,7 @@ const TEXTS = {
 } as const;
 
 /**
- * Seção "Variações" dos modais de kit e de produto (Figma telas 02–08, 10–12, 16–18): pergunta
+ * Seção "Variações" do formulário de kit e de produto (Figma telas 02–08, 10–12, 16–18): pergunta
  * Sim/Não, uma lista por variação (nome no topo, uma linha por opção, "Adicionar
  * opção" no fim) e a caixa de sugestões para criar a próxima variação.
  */
@@ -213,13 +213,13 @@ export function KitVariationsSection({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <h3 className="font-manrope text-base font-bold leading-[1.1] text-gray-12">{texts.title}</h3>
-        <p className="font-family-dm-sans text-sm leading-[1.3] text-gray-11">
+        <h3 className="font-manrope text-lg font-semibold leading-[1.1] text-gray-12">{texts.title}</h3>
+        <p className="font-family-dm-sans text-base leading-[1.3] text-gray-11">
           {texts.description}
         </p>
       </div>
       <div className="flex flex-col gap-2">
-        <p className="font-family-dm-sans text-sm font-medium leading-[1.3] text-gray-12">
+        <p className="font-family-dm-sans text-base leading-[1.3] text-gray-12">
           {texts.question}
         </p>
         <YesNo value={hasVariations} onChange={setHasVariations} name={texts.question} />

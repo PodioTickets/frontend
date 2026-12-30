@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import { DashboardView } from "../DashboardView";
 import type { useEventDashboard } from "@/hooks/useEventDashboard";
@@ -13,6 +13,10 @@ vi.mock("@/components/Organizer/QuestionsListing", () => ({ QuestionsListing: ()
 vi.mock("@/components/Organizer/QuestionDetailsDrawer", () => ({ QuestionDetailsDrawer: () => null }));
 vi.mock("@/components/Organizer/ProductDetailsDrawer", () => ({ ProductDetailsDrawer: () => null }));
 vi.mock("@/components/Financial/TicketsWithLotsList", () => ({ TicketsWithLotsList: () => <div data-testid="tickets-with-lots" /> }));
+vi.mock("../PurchaseHeatmap", () => ({ PurchaseHeatmap: () => null }));
+vi.mock("../TicketDetailsModal", () => ({
+  TicketDetailsModal: ({ ticket }: { ticket: { name: string } | null }) => (ticket ? <div role="dialog">{ticket.name}</div> : null),
+}));
 vi.mock("@/components/Registrations/SelectTicketsFilterModal", () => ({ SelectTicketsFilterModal: () => null }));
 
 type Controller = ReturnType<typeof useEventDashboard>;
@@ -23,7 +27,7 @@ function makeController(over: Partial<Controller> = {}): Controller {
     totalRegistrations: 0, totalRegistrationsChange: 0, cancellations: 0, cancellationsStatus: "Normal",
     refunds: 0, refundsStatus: "Normal",
     registrationsTrend: { amount: 0, change: 0, confirmed: 0, canceled: 0, refunded: 0, chartData: { labels: [], revenue: [] } },
-    ticketRanking: [], topCities: [], lotsNearDepletion: [], salesHeatmap: [], dailyData: [],
+    ticketRanking: [], ticketRankingCount: 0, ticketRankingTotals: null, soldItems: [], purchaseLocations: [], topCities: [], lotsNearDepletion: [], salesHeatmap: [], dailyData: [],
     topProductVariations: [], mostAnsweredQuestions: [],
     salesByPaymentMethod: { items: [], totals: { salesCount: 0, totalAmount: 0 } },
   };
@@ -40,7 +44,6 @@ function makeController(over: Partial<Controller> = {}): Controller {
     isTicketModalOpen: false,
     setIsTicketModalOpen: vi.fn(),
     paginatedTicketRanking: [],
-    ticketRankingSliceStart: 0,
     ticketRankingPage: 1,
     setTicketRankingPage: vi.fn(),
     ticketRankingTotalPages: 1,
@@ -110,5 +113,23 @@ describe("DashboardView", () => {
     expect(screen.getAllByText("Geral").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Receita Líquida").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Todos os ingressos").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("clicar numa linha do ranking abre os detalhes do ingresso", () => {
+    const ticket = { ticketId: "t1", name: "Pista", category: "Sem categoria", quantity: 2, total: 5000 };
+    const base = makeController();
+    render(
+      <DashboardView
+        controller={makeController({
+          paginatedTicketRanking: [ticket],
+          dashboardData: { ...base.dashboardData, ticketRankingCount: 1, ticketRankingTotals: { quantity: 2, total: 5000 } },
+        } as Partial<Controller>)}
+        header={null}
+      />,
+    );
+    expect(screen.queryByText("Sem categoria")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: /Pista/ })[0]);
+    expect(screen.getByRole("dialog")).toHaveTextContent("Pista");
   });
 });

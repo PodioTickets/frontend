@@ -27,6 +27,8 @@ interface WizardStepLayoutProps {
    * (ex.: Banner, cujo CTA fica no `BannerSection`).
    */
   actions?: React.ReactNode;
+  /** Classes extras da barra de ações (ex.: respiro menor acima dos botões). */
+  actionsClassName?: string;
   /**
    * Extra classes for the outermost wrapper.
    * Default fits the new-event wizard (accounts for the 52px progress bar header).
@@ -57,6 +59,7 @@ export function WizardStepLayout({
   stickyMobileHeader = false,
   children,
   actions,
+  actionsClassName,
   className,
   maxWidth = "max-w-[843px]",
   gutter = "4",
@@ -83,6 +86,7 @@ export function WizardStepLayout({
     ) : (
       <button
         type="button"
+        data-nav
         onClick={onBack}
         className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-gray-6 text-gray-12 transition-colors hover:bg-gray-3 rotate-180"
         aria-label="Voltar"
@@ -104,6 +108,7 @@ export function WizardStepLayout({
     ) : (
       <button
         type="button"
+        data-nav
         onClick={onBack}
         className="flex size-9 rotate-180 cursor-pointer items-center justify-center rounded-[52px] border border-gray-6 transition-colors hover:bg-gray-3"
         aria-label="Voltar"
@@ -177,6 +182,7 @@ export function WizardStepLayout({
               "max-md:border-t max-md:border-gray-6 max-md:bg-gray-1 max-md:p-4",
               "max-md:pb-[max(1rem,env(safe-area-inset-bottom))]",
               "md:justify-end",
+              actionsClassName,
             )}
           >
             {actions}

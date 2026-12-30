@@ -20,6 +20,7 @@ export function KitOverlayDialog({
   onBack,
   widthClassName,
   heightClassName,
+  headerClassName,
   style,
   children,
   footer,
@@ -34,10 +35,11 @@ export function KitOverlayDialog({
   widthClassName: string;
   /** Altura mínima/fixa opcional; sem ela o diálogo acompanha o conteúdo (até 90vh). */
   heightClassName?: string;
+  headerClassName?: string;
   /** Variáveis CSS usadas pelas classes de tamanho (ex.: altura medida do modal de trás). */
   style?: CSSProperties;
   children: ReactNode;
-  footer: ReactNode;
+  footer?: ReactNode;
 }) {
   return (
     <AnimatePresence>
@@ -72,13 +74,13 @@ export function KitOverlayDialog({
               style={style}
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
-                if (e.key === "Escape") {
+                if (e.key === "Escape" && !e.defaultPrevented) {
                   e.stopPropagation();
                   onClose();
                 }
               }}
             >
-              <div className="flex shrink-0 items-center gap-3 border-b border-gray-4 px-6 py-5">
+              <div className={cn("flex shrink-0 items-center gap-3 border-b border-gray-4 px-6 py-5", headerClassName)}>
                 {onBack && (
                   <button
                     type="button"
@@ -107,7 +109,9 @@ export function KitOverlayDialog({
                 </button>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-              <div className="flex shrink-0 items-center justify-end gap-3 border-t border-gray-4 px-6 py-4">{footer}</div>
+              {footer && (
+                <div className="flex shrink-0 items-center justify-end gap-3 border-t border-gray-4 px-6 py-4">{footer}</div>
+              )}
             </div>
           </motion.div>
         </>

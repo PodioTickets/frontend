@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { XCircle } from "lucide-react";
 import { Loading } from "@/components/Loading";
 import { RevenueChart } from "@/components/Organizer/RevenueChart";
@@ -18,11 +18,9 @@ import { TicketsWithLotsList } from "@/components/Financial/TicketsWithLotsList"
 import { PurchaseHeatmap } from "./PurchaseHeatmap";
 import { DashboardWeekTrend } from "./DashboardWeekTrend";
 import { LotsNearDepletionCard } from "./LotsNearDepletionCard";
-import { Pagination } from "@/components/Pagination";
-import {
-  DashboardRankingCategoryLabel,
-  DashboardRankingTicketNameLabel,
-} from "./DashboardRankingLabels";
+import { SoldItemsCards } from "./SoldItemsCards";
+import { TicketDetailsModal } from "./TicketDetailsModal";
+import { TicketRankingCard, type RankingTicket } from "./TicketRankingCard";
 import type { useEventDashboard } from "@/hooks/useEventDashboard";
 
 /**
@@ -60,7 +58,6 @@ export function DashboardView({
     isTicketModalOpen,
     setIsTicketModalOpen,
     paginatedTicketRanking,
-    ticketRankingSliceStart,
     ticketRankingPage,
     setTicketRankingPage,
     ticketRankingTotalPages,
@@ -98,6 +95,8 @@ export function DashboardView({
     setTicketsWithLotsPage,
     ticketsWithLotsTotalPages,
   } = controller;
+  const [detailsTicket, setDetailsTicket] = useState<RankingTicket | null>(null);
+  const closeDetails = useCallback(() => setDetailsTicket(null), []);
 
   if (loading) {
     return (
@@ -119,55 +118,17 @@ export function DashboardView({
   };
 
   const noQuestions = questionsListing.length === 0;
-  const rankingCols = "grid-cols-[1fr_81px_112px]";
-  const desktopTicketRanking = (
-    // overflow-hidden: no lugar das perguntas o card termina na última linha, cujo fundo cobria os cantos arredondados.
-    // h-full: acompanha a altura do card vizinho (ex.: "Vendas por forma de pagamento" com muitos itens); a paginação desce para o rodapé.
-    <div className="bg-gray-1 border border-gray-6 rounded-xl overflow-hidden h-full flex flex-col">
-      <div className="px-4 py-5 border-b border-gray-6 flex items-center justify-between">
-        <p className="font-family-dm-sans font-normal text-[16px] leading-[1.3] text-gray-11">Ranking de ingressos</p>
-      </div>
-      <div className="flex-1">
-        {/* Header */}
-        <div className={`grid ${rankingCols} border-b border-gray-6 bg-gray-4`}>
-          <div className="px-4 py-4">
-            <p className="font-inter font-medium text-[14px] leading-[1.3] text-gray-12">Nome</p>
-          </div>
-          <div className="px-4 py-4 flex items-center justify-center">
-            <p className="font-inter font-medium text-[14px] leading-[1.3] text-gray-12">Qt</p>
-          </div>
-          <div className="px-4 py-4 flex items-center justify-end">
-            <p className="font-inter font-medium text-[14px] leading-[1.3] text-gray-12">Total</p>
-          </div>
-        </div>
-        {/* Rows */}
-        {paginatedTicketRanking.map((ticket, index) => (
-          <div
-            key={ticketRankingSliceStart + index}
-            className={`grid ${rankingCols} border-b border-gray-6 last:border-b-0 bg-gray-1`}
-          >
-            <div className="px-4 py-3 flex flex-col gap-1 justify-center">
-              <DashboardRankingCategoryLabel category={ticket.category} />
-              <DashboardRankingTicketNameLabel name={ticket.name} />
-            </div>
-            <div className="px-4 py-3 flex items-center justify-center">
-              <p className="font-inter font-semibold text-[14px] leading-[1.3] text-gray-12">{ticket.quantity.toLocaleString("pt-BR")}</p>
-            </div>
-            <div className="px-4 py-3 flex items-center justify-end">
-              <p className="font-inter font-semibold text-[14px] leading-[1.3] text-gray-12">
-                R$ {(ticket.total / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-      <Pagination
-        currentPage={ticketRankingPage}
-        totalPages={ticketRankingTotalPages}
-        onPageChange={setTicketRankingPage}
-        variant="compact"
-      />
-    </div>
+  const ticketRanking = (
+    <TicketRankingCard
+      className="mb-6 md:mb-8"
+      tickets={paginatedTicketRanking}
+      totals={dashboardData.ticketRankingTotals}
+      count={dashboardData.ticketRankingCount}
+      page={ticketRankingPage}
+      totalPages={ticketRankingTotalPages}
+      onPageChange={setTicketRankingPage}
+      onSelect={setDetailsTicket}
+    />
   );
 
   return (
@@ -178,7 +139,7 @@ export function DashboardView({
       <div className="hidden md:block max-w-7xl mx-auto px-4 lg:px-6 2xl:px-0 py-8">
         {/* Title and Description - conforme Figma */}
         <div className="mb-8 flex flex-col gap-1">
-          <h1 className="font-manrope font-bold text-[20px] leading-[1.3] text-gray-12">
+          <h1 className="font-manrope font-bold text-[24px] leading-[1.1] text-gray-12">
             Dashboard
           </h1>
           <p className="font-family-dm-sans font-normal text-[16px] leading-[1.3] text-gray-11">
@@ -187,14 +148,14 @@ export function DashboardView({
         </div>
 
         {/* Filters - segment + dropdown */}
-        <div className="mb-6 flex items-center gap-3 flex-wrap">
+        <div className="mb-6 flex items-center gap-2 flex-wrap">
           {/* Period Filter - Segment Buttons */}
           <div className="bg-gray-3 flex items-center p-1 rounded-xl h-[48px]">
             {periodOptions.map((option) => (
               <button
                 key={option.value}
                 onClick={() => setPeriodFilter(option.value)}
-                className={`px-4 py-2 rounded-xl text-[14px] font-family-dm-sans border transition-all ease-in-out cursor-pointer duration-200 font-medium h-[40px] flex items-center ${periodFilter === option.value
+                className={`min-w-[71px] justify-center px-4 py-2 rounded-lg text-[14px] font-family-dm-sans border transition-all ease-in-out cursor-pointer duration-200 font-medium h-[40px] flex items-center ${periodFilter === option.value
                   ? "bg-gray-1 border-gray-6 text-gray-12"
                   : "text-gray-11 hover:text-gray-12 border-transparent"
                   }`}
@@ -207,9 +168,9 @@ export function DashboardView({
           {/* Ticket Filter Button */}
           <button
             onClick={() => setIsTicketModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-3 rounded-xl border border-gray-6 bg-gray-1 text-gray-12 hover:bg-gray-3 transition-colors cursor-pointer min-w-[187px] h-[48px]"
+            className="flex items-center gap-2 px-3 py-3 rounded-lg border border-gray-6 bg-gray-1 text-gray-11 hover:bg-gray-3 transition-colors cursor-pointer min-w-[187px] h-[48px]"
           >
-            <span className="text-[14px] font-family-dm-sans font-normal flex-1 text-left">{getTicketButtonLabel()}</span>
+            <span className="text-[16px] font-family-dm-sans font-normal flex-1 text-left">{getTicketButtonLabel()}</span>
             <ArrowButton />
           </button>
         </div>
@@ -302,9 +263,8 @@ export function DashboardView({
         </div>
 
         {/* Charts Section */}
-        <div className="flex gap-3 mb-8 w-full">
-          {/* Tendência de Inscrições — largura total quando o ranking desce para o lugar das perguntas */}
-          <div className={`bg-gray-1 border border-gray-6 rounded-xl p-4 ${noQuestions ? "w-full" : "w-2/3"}`}>
+        <div className="mb-8 w-full">
+          <div className="bg-gray-1 border border-gray-6 rounded-xl p-4">
             <div className="mb-4">
               <p className="font-family-dm-sans font-normal text-[16px] leading-[1.3] text-gray-11">Tendência de inscrições</p>
             </div>
@@ -325,26 +285,17 @@ export function DashboardView({
               }}
             />
           </div>
-
-          {!noQuestions && <div className="flex-1">{desktopTicketRanking}</div>}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-8 w-full items-start">
-          <div className="min-h-[311px]">
-            {noQuestions ? (
-              desktopTicketRanking
-            ) : (
-              <QuestionsListing
-                items={questionsListing}
-                onItemClick={(item) => {
-                  setSelectedQuestionId(item.id);
-                }}
-              />
-            )}
-          </div>
-          <div className="min-h-[311px]">
-            <SalesByPaymentMethod data={dashboardData.salesByPaymentMethod} />
-          </div>
+        {ticketRanking}
+        <SoldItemsCards items={dashboardData.soldItems} className="mb-8" />
+
+        {/* Sem perguntas, as vendas ocupam a linha toda. */}
+        <div className={`grid grid-cols-1 gap-3 mb-8 w-full items-start ${noQuestions ? "" : "lg:grid-cols-2"}`}>
+          <SalesByPaymentMethod data={dashboardData.salesByPaymentMethod} />
+          {!noQuestions && (
+            <QuestionsListing items={questionsListing} onItemClick={(item) => setSelectedQuestionId(item.id)} />
+          )}
         </div>
 
         <QuestionDetailsDrawer
@@ -583,35 +534,8 @@ export function DashboardView({
           </div>
         </div>
 
-        {/* Ranking de ingressos - mobile list */}
-        <div className="bg-gray-1 border border-gray-6 rounded-xl mb-6">
-          <div className="px-4 py-3 border-b border-gray-6 flex items-center justify-between">
-            <p className="font-family-dm-sans font-normal text-base text-gray-11">Ranking de ingressos</p>
-          </div>
-          <div className="divide-y divide-gray-6">
-            {paginatedTicketRanking.map((ticket, index) => (
-              <div key={ticketRankingSliceStart + index} className="px-4 py-3 flex items-center justify-between">
-                <div className="min-w-0 flex-1">
-                  <DashboardRankingCategoryLabel category={ticket.category} />
-                  <DashboardRankingTicketNameLabel name={ticket.name} size="sm" />
-                </div>
-                <div className="flex items-center gap-4 shrink-0">
-                  <p className="font-inter font-semibold text-sm text-gray-12">{ticket.quantity.toLocaleString("pt-BR")}</p>
-                  <p className="font-inter font-semibold text-sm text-gray-12">
-                    R$ {(ticket.total / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <Pagination
-            currentPage={ticketRankingPage}
-            totalPages={ticketRankingTotalPages}
-            onPageChange={setTicketRankingPage}
-            variant="compact"
-            className="text-xs"
-          />
-        </div>
+        {ticketRanking}
+        <SoldItemsCards items={dashboardData.soldItems} className="mb-6" />
 
         {/* Vendas por forma de pagamento — mobile */}
         <div className="mb-6">
@@ -654,6 +578,8 @@ export function DashboardView({
           />
         </div>
       </div>
+
+      <TicketDetailsModal eventId={eventId} period={periodFilter} ticket={detailsTicket} onClose={closeDetails} />
 
       {/* Modal de seleção de ingressos */}
       <SelectTicketsFilterModal

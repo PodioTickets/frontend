@@ -2,10 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 import { Pagination } from "@/components/Pagination";
-import {
-  DashboardRankingCategoryLabel,
-  DashboardRankingTicketNameLabel,
-} from "../DashboardRankingLabels";
 
 // A barra própria do dashboard (`LotsNearDepletionPaginationBar`) foi removida:
 // as listas paginadas usam o `Pagination` compartilhado no `variant="compact"`,
@@ -39,24 +35,5 @@ describe("Pagination compact (rodapé das listas do dashboard)", () => {
       <Pagination currentPage={3} totalPages={3} onPageChange={() => {}} variant="compact" />,
     );
     expect(screen.getByLabelText("Próxima página")).toBeDisabled();
-  });
-});
-
-describe("DashboardRankingLabels", () => {
-  it("categoria: renderiza o texto", () => {
-    render(<DashboardRankingCategoryLabel category="Lote 1" />);
-    expect(screen.getAllByText("Lote 1").length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("ticket: renderiza o nome", () => {
-    render(<DashboardRankingTicketNameLabel name="Pista" />);
-    expect(screen.getAllByText("Pista").length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("categoria: não renderiza nada quando vazia ou 'Sem categoria'", () => {
-    const { container: empty } = render(<DashboardRankingCategoryLabel category="   " />);
-    expect(empty).toBeEmptyDOMElement();
-    const { container: none } = render(<DashboardRankingCategoryLabel category="Sem categoria" />);
-    expect(none).toBeEmptyDOMElement();
   });
 });

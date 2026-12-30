@@ -11,7 +11,7 @@ export interface Product {
   basePrice: number;
   isRequired: boolean;
   isIncludedInTicket: boolean;
-  /** Ex.: "Tamanho", "Cor" — mesmo campo do CreateProductModal / API. */
+  /** Ex.: "Tamanho", "Cor" — mesmo campo do formulário de produto / API. */
   variationType?: string | null;
   variations: Array<{
     id?: string;
@@ -108,7 +108,7 @@ export const productAnyVariationHasSpecificPrice = (product: Product): boolean =
   product.variations.some((v) => variationHasMeaningfulSpecificPriceReais(v.price));
 
 /**
- * Mesma regra da prévia do CreateProductModal: sem preço específico em nenhuma variação,
+ * Mesma regra da prévia do formulário de produto: sem preço específico em nenhuma variação,
  * não mostra valores à direita; com pelo menos um, linhas sem preço específico mostram a base.
  * Com preço específico o rótulo deve refletir o que é efetivamente cobrado
  * (`billableReaisForProductSelection` / PaymentStep):
@@ -152,7 +152,7 @@ export const formatProductCardBasePriceLabel = (
 /**
  * Título da seção de variação. Quando o organizador define um tipo, esse texto
  * é o título completo (ex.: "Escolha o tamanho da camisa"); vazio cai no rótulo
- * padrão "Escolha a variação". Espelha o preview do CreateProductModal.
+ * padrão "Escolha a variação". Espelha o preview do formulário de produto.
  */
 export const variationSectionTitle = (product: Product, fallback = "Escolha a variação") =>
   product.variationType?.trim() || fallback;

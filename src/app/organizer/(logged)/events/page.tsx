@@ -29,6 +29,7 @@ import { UsersIcon } from "@/components/Icons/Organizer/UsersIcon";
 import { ThreePointsIcon } from "@/components/Icons/Organizer/ThreePointsIcon";
 import { OrganizerInfoIcon } from "@/components/Icons/Organizer/InfoIcon";
 import { OrganizerTicketIcon } from "@/components/Icons/Organizer/TicketIcon";
+import { ProductsStepIcon } from "@/components/Icons/Organizer/ProductsStepIcon";
 import { BannerIcon } from "@/components/Icons/Organizer/BannerIcon";
 import { QuestionIcon } from "@/components/Icons/QuestionIcon";
 import { FinancialStepIcon } from "@/components/Icons/Organizer/FinancialStepIcon";
@@ -1003,6 +1004,14 @@ export default function OrganizerEventsPage() {
                                 >
                                   <OrganizerTicketIcon className="size-4 text-gray-11" />
                                   Ingressos
+                                </Link>
+                                <Link
+                                  href={`/organizer/events/${event.id}/edit/products`}
+                                  onClick={() => setMobileEditMenuOpenForId(null)}
+                                  className="px-3 py-2.5 text-sm font-family-dm-sans rounded-md hover:bg-gray-3 text-gray-12 flex items-center gap-2"
+                                >
+                                  <ProductsStepIcon className="size-4 text-gray-11" />
+                                  Produtos
                                 </Link>
                                 <Link
                                   href={`/organizer/events/${event.id}/edit/questionnaire`}

@@ -141,7 +141,7 @@ export function TicketCategoryCard({
                   <div className="inline-grid w-[min(100%,max-content)] max-w-full align-middle">
                     <span
                       aria-hidden
-                      className="invisible col-start-1 row-start-1 whitespace-pre px-0 text-2xl font-bold font-manrope leading-[1.1]"
+                      className="invisible col-start-1 row-start-1 whitespace-pre px-0 text-2xl font-bold font-manrope leading-[1.3]"
                     >
                       {editingName.length > 0 ? editingName : "\u00a0"}
                     </span>
@@ -158,13 +158,13 @@ export function TicketCategoryCard({
                           handleCancel();
                         }
                       }}
-                      className="col-start-1 row-start-1 min-w-0 w-full max-w-full overflow-x-auto border-0 border-b border-gray-6 bg-transparent py-0 text-2xl font-bold font-manrope leading-[1.1] text-gray-12 focus:border-primary-8 focus:outline-none"
+                      className="col-start-1 row-start-1 min-w-0 w-full max-w-full overflow-x-auto border-0 border-b border-gray-6 bg-transparent py-0 text-2xl font-bold font-manrope leading-[1.3] text-gray-12 focus:border-primary-8 focus:outline-none"
                       autoFocus
                     />
                   </div>
                 </div>
               ) : (
-                <h3 className="min-w-0 truncate text-gray-12 text-2xl font-bold font-manrope leading-[1.1]">
+                <h3 className="min-w-0 break-words text-gray-12 text-2xl font-bold font-manrope leading-[1.1]">
                   {category.name}
                 </h3>
               )}

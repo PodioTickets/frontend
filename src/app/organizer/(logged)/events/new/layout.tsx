@@ -2,14 +2,15 @@
 
 import { CreateEventProvider } from "@/contexts/CreateEventContext";
 import { ReactNode, Suspense, useEffect } from "react";
-import Link from "next/link";
 import { Loading } from "@/components/Loading";
+import { cn } from "@/utils/cn";
 import { useCreateEventWizardPathname } from "@/hooks/useCreateEventWizardPathname";
 import { useOrganizerAppSurface } from "@/contexts/OrganizerAppSurfaceContext";
 import { organizerExternalHref } from "@/lib/organizerPathPresentation";
 import { CheckIcon } from "@/components/Icons/CheckIcon";
 import { OrganizerInfoIcon } from "@/components/Icons/Organizer/InfoIcon";
 import { OrganizerTicketIcon } from "@/components/Icons/Organizer/TicketIcon";
+import { ProductsStepIcon } from "@/components/Icons/Organizer/ProductsStepIcon";
 import { QuestionIcon } from "@/components/Icons/QuestionIcon";
 import { BannerIcon } from "@/components/Icons/Organizer/BannerIcon";
 import { FinancialStepIcon } from "@/components/Icons/Organizer/FinancialStepIcon";
@@ -17,6 +18,15 @@ import { saveLastCreateEventWizardPath } from "@/lib/createEventWizardPersistenc
 import { isEventFullscreenPreviewPath } from "@/lib/ticketsCheckoutPreviewRoute";
 
 export const dynamic = 'force-dynamic';
+
+const STEPS = [
+  { label: "Informações", icon: OrganizerInfoIcon },
+  { label: "Página", icon: BannerIcon },
+  { label: "Ingressos", icon: OrganizerTicketIcon },
+  { label: "Produtos", icon: ProductsStepIcon },
+  { label: "Questionário", icon: QuestionIcon },
+  { label: "Pagamento", icon: FinancialStepIcon },
+];
 
 function ConditionalProgressBar() {
   const pathname = useCreateEventWizardPathname();
@@ -50,8 +60,9 @@ function ProgressBar() {
       pathname.startsWith("/organizer/events/new/vouchers")
     )
       return 2;
-    if (pathname.startsWith("/organizer/events/new/questionnaire")) return 3;
-    if (pathname.startsWith("/organizer/events/new/financial")) return 4;
+    if (pathname.startsWith("/organizer/events/new/products")) return 3;
+    if (pathname.startsWith("/organizer/events/new/questionnaire")) return 4;
+    if (pathname.startsWith("/organizer/events/new/financial")) return 5;
     return -1;
   };
 
@@ -66,11 +77,8 @@ function ProgressBar() {
   const getProgressWidth = (): string => {
     const currentStepIndex = resolveStepIndex();
     if (currentStepIndex <= 0) return "0%";
-    return `${(currentStepIndex / 5) * 100}%`;
+    return `${(currentStepIndex / (STEPS.length - 1)) * 100}%`;
   };
-
-  const stepLinkClass =
-    "flex flex-col gap-[12px] items-center relative z-10";
 
   return (
     <div className="border-b border-gray-6 bg-gray-2">
@@ -84,201 +92,36 @@ function ProgressBar() {
               />
             </div>
           </div>
-          {(() => {
-            const status = getStepStatus(1);
+          {STEPS.map(({ label, icon: Icon }, i) => {
+            const status = getStepStatus(i + 1);
             return (
-              <div
-                className={stepLinkClass}
-              >
+              <div key={label} className="flex flex-col gap-[12px] items-center relative z-10">
                 <div
-                  className={`rounded-[52px] size-12 p-1 flex items-center justify-center shrink-0 relative ${status === "completed"
-                    ? "border border-[#3e7949]"
-                    : status === "active"
-                      ? "border border-[#3a3a3a]"
-                      : ""
-                    }`}
+                  className={cn(
+                    "rounded-[52px] size-12 p-1 flex items-center justify-center shrink-0 relative",
+                    status === "completed" && "border border-[#3e7949]",
+                    status === "active" && "border border-[#3a3a3a]",
+                  )}
                 >
                   <div
-                    className={`rounded-[32px] size-full p-2 flex items-center justify-center ${status === "completed"
-                      ? "bg-[#3e7949]"
-                      : status === "active"
-                        ? "bg-[#3a3a3a]"
-                        : "bg-gray-6"
-                      }`}
+                    className={cn(
+                      "rounded-[32px] size-full p-2 flex items-center justify-center",
+                      status === "completed" ? "bg-[#3e7949]" : status === "active" ? "bg-[#3a3a3a]" : "bg-gray-6",
+                    )}
                   >
                     {status === "completed" ? (
                       <CheckIcon className="size-5 text-white" />
                     ) : (
-                      <OrganizerInfoIcon
-                        className={`size-5 ${status === "active" ? "text-white" : "text-gray-12"
-                          }`}
-                      />
+                      <Icon className={cn("size-5", status === "active" ? "text-white" : "text-gray-12")} />
                     )}
                   </div>
                 </div>
                 <p className="text-gray-12 text-base font-semibold font-manrope leading-[1.1] text-center whitespace-nowrap">
-                  Informações
+                  {label}
                 </p>
               </div>
             );
-          })()}
-
-          {(() => {
-            const status = getStepStatus(2);
-            return (
-              <div
-                className={stepLinkClass}
-              >
-                <div
-                  className={`rounded-[52px] size-12 p-1 flex items-center justify-center shrink-0 relative ${status === "completed"
-                    ? "border border-[#3e7949]"
-                    : status === "active"
-                      ? "border border-[#3a3a3a]"
-                      : ""
-                    }`}
-                >
-                  <div
-                    className={`rounded-[32px] size-full p-2 flex items-center justify-center ${status === "completed"
-                      ? "bg-[#3e7949]"
-                      : status === "active"
-                        ? "bg-[#3a3a3a]"
-                        : "bg-gray-6"
-                      }`}
-                  >
-                    {status === "completed" ? (
-                      <CheckIcon className="size-5 text-white" />
-                    ) : (
-                      <BannerIcon
-                        className={`size-5 ${status === "active" ? "text-white" : "text-gray-12"
-                          }`}
-                      />
-                    )}
-                  </div>
-                </div>
-                <p className="text-gray-12 text-base font-semibold font-manrope leading-[1.1] text-center whitespace-nowrap">
-                  Página
-                </p>
-              </div>
-            );
-          })()}
-
-          {(() => {
-            const status = getStepStatus(3);
-            return (
-              <div
-                className={stepLinkClass}
-              >
-                <div
-                  className={`rounded-[52px] size-12 p-1 flex items-center justify-center shrink-0 relative ${status === "completed"
-                    ? "border border-[#3e7949]"
-                    : status === "active"
-                      ? "border border-[#3a3a3a]"
-                      : ""
-                    }`}
-                >
-                  <div
-                    className={`rounded-[32px] size-full p-2 flex items-center justify-center ${status === "completed"
-                      ? "bg-[#3e7949]"
-                      : status === "active"
-                        ? "bg-[#3a3a3a]"
-                        : "bg-gray-6"
-                      }`}
-                  >
-                    {status === "completed" ? (
-                      <CheckIcon className="size-5 text-white" />
-                    ) : (
-                      <OrganizerTicketIcon
-                        className={`size-5 ${status === "active" ? "text-white" : "text-gray-12"
-                          }`}
-                      />
-                    )}
-                  </div>
-                </div>
-                <p className="text-gray-12 text-base font-semibold font-manrope leading-[1.1] text-center whitespace-nowrap">
-                  Ingressos
-                </p>
-              </div>
-            );
-          })()}
-
-          {(() => {
-            const status = getStepStatus(4);
-            return (
-              <div
-                className={stepLinkClass}
-              >
-                <div
-                  className={`rounded-[52px] size-12 p-1 flex items-center justify-center shrink-0 relative ${status === "completed"
-                    ? "border border-[#3e7949]"
-                    : status === "active"
-                      ? "border border-[#3a3a3a]"
-                      : ""
-                    }`}
-                >
-                  <div
-                    className={`rounded-[32px] size-full p-2 flex items-center justify-center ${status === "completed"
-                      ? "bg-[#3e7949]"
-                      : status === "active"
-                        ? "bg-[#3a3a3a]"
-                        : "bg-gray-6"
-                      }`}
-                  >
-                    {status === "completed" ? (
-                      <CheckIcon className="size-5 text-white" />
-                    ) : (
-                      <QuestionIcon
-                        className={`size-5 ${status === "active" ? "text-white" : "text-gray-12"
-                          }`}
-                      />
-                    )}
-                  </div>
-                </div>
-                <p className="text-gray-12 text-base font-semibold font-manrope leading-[1.1] text-center whitespace-nowrap">
-                  Questionário
-                </p>
-              </div>
-            );
-          })()}
-
-          {(() => {
-            const status = getStepStatus(5);
-            return (
-              <div
-                className={stepLinkClass}
-              >
-                <div
-                  className={`rounded-[52px] size-12 p-1 flex items-center justify-center shrink-0 relative ${status === "completed"
-                    ? "border border-[#3e7949]"
-                    : status === "active"
-                      ? "border border-[#3a3a3a]"
-                      : ""
-                    }`}
-                >
-                  <div
-                    className={`rounded-[32px] size-full p-2 flex items-center justify-center ${status === "completed"
-                      ? "bg-[#3e7949]"
-                      : status === "active"
-                        ? "bg-[#3a3a3a]"
-                        : "bg-gray-6"
-                      }`}
-                  >
-                    {status === "completed" ? (
-                      <CheckIcon className="size-5 text-white" />
-                    ) : (
-                      <FinancialStepIcon
-                        className={`size-5 ${status === "active" ? "text-white" : "text-gray-12"
-                          }`}
-                      />
-                    )}
-                  </div>
-                </div>
-                <p className="text-gray-12 text-base font-semibold font-manrope leading-[1.1] text-center whitespace-nowrap">
-                  Pagamento
-                </p>
-              </div>
-            );
-          })()}
-
+          })}
         </div>
       </div>
     </div>
