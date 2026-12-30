@@ -9,6 +9,7 @@ import { Loading } from "@/components/Loading";
 import { EditEventProvider, useEditEvent } from "@/contexts/EditEventContext";
 import { OrganizerInfoIcon } from "@/components/Icons/Organizer/InfoIcon";
 import { OrganizerTicketIcon } from "@/components/Icons/Organizer/TicketIcon";
+import { ProductsStepIcon } from "@/components/Icons/Organizer/ProductsStepIcon";
 import { QuestionIcon } from "@/components/Icons/QuestionIcon";
 import { TopicsIcon } from "@/components/Icons/TopicsIcon";
 import { BannerIcon } from "@/components/Icons/Organizer/BannerIcon";
@@ -20,9 +21,10 @@ const STEPS = [
   { step: 1, label: "Informações", segment: "information", icon: OrganizerInfoIcon },
   { step: 2, label: "Banner", segment: "banner", icon: BannerIcon },
   { step: 3, label: "Ingressos", segment: "tickets", icon: OrganizerTicketIcon },
-  { step: 4, label: "Tópicos", segment: "topics", icon: TopicsIcon },
-  { step: 5, label: "Questionário", segment: "questionnaire", icon: QuestionIcon },
-  { step: 6, label: "Pagamento", segment: "financial", icon: FinancialStepIcon },
+  { step: 4, label: "Produtos", segment: "products", icon: ProductsStepIcon },
+  { step: 5, label: "Tópicos", segment: "topics", icon: TopicsIcon },
+  { step: 6, label: "Questionário", segment: "questionnaire", icon: QuestionIcon },
+  { step: 7, label: "Pagamento", segment: "financial", icon: FinancialStepIcon },
 ];
 
 function ReviewProgressBar({ eventId }: { eventId: string }) {
@@ -38,7 +40,7 @@ function ReviewProgressBar({ eventId }: { eventId: string }) {
   };
 
   return (
-    <div className="max-w-2xl mx-auto py-7 px-2">
+    <div className="max-w-[840px] mx-auto py-7 px-2">
       <div className="relative flex items-center justify-between">
         {STEPS.map(({ step, label, segment, icon: Icon }, i) => {
           const status = getStatus(i);
@@ -51,8 +53,8 @@ function ReviewProgressBar({ eventId }: { eventId: string }) {
               className="flex flex-col gap-3 items-center relative z-10 cursor-pointer"
             >
               <div className="flex flex-col gap-[12px] items-center relative z-10">
-                <div className={cn("rounded-[52px] size-12 p-1 flex items-center justify-center shrink-0 relative border", isActive ? "border-[#3e7949]" : "border-transparent")}>
-                  <div className={cn("rounded-[32px] size-full p-2 flex items-center justify-center", isActive ? "bg-[#3e7949]" : "bg-gray-6")}>
+                <div className={cn("rounded-[52px] size-12 p-1 flex items-center justify-center shrink-0 relative border", isActive ? "border-[#3a3a3a]" : "border-transparent")}>
+                  <div className={cn("rounded-[32px] size-full p-2 flex items-center justify-center", isActive ? "bg-[#3a3a3a]" : "bg-gray-6")}>
                     <Icon className={cn("size-5", isActive ? "text-white" : "text-gray-12")} />
                   </div>
                 </div>

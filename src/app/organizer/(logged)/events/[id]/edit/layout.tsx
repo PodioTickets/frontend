@@ -8,6 +8,7 @@ import { EventPageHeader } from "@/components/Organizer/EventPageHeader";
 import { EditEventProvider, useEditEvent } from "@/contexts/EditEventContext";
 import { OrganizerInfoIcon } from "@/components/Icons/Organizer/InfoIcon";
 import { OrganizerTicketIcon } from "@/components/Icons/Organizer/TicketIcon";
+import { ProductsStepIcon } from "@/components/Icons/Organizer/ProductsStepIcon";
 import { QuestionIcon } from "@/components/Icons/QuestionIcon";
 import { ImageIcon } from "lucide-react";
 import Link from "next/link";
@@ -27,6 +28,7 @@ function EditProgressBar() {
     // Etapa "Página" = banner + tópicos (`/edit/topics` só redireciona para ela).
     const isBannerStep = pathname.includes("/edit/banner") || pathname.includes("/edit/topics");
     const isTicketsStep = pathname.includes("/edit/tickets");
+    const isProductsStep = pathname.includes("/edit/products");
     const isQuestionnaireStep = pathname.includes("/edit/questionnaire");
 
     const pathNoQuery = pathname.split("?")[0].replace(/\/+$/, "");
@@ -34,6 +36,7 @@ function EditProgressBar() {
       pathNoQuery.endsWith("/edit") &&
       !isBannerStep &&
       !isTicketsStep &&
+      !isProductsStep &&
       !isQuestionnaireStep;
 
     let currentStepIndex = -1;
@@ -44,13 +47,15 @@ function EditProgressBar() {
       currentStepIndex = 1;
     } else if (isTicketsStep) {
       currentStepIndex = 2;
-    } else if (isQuestionnaireStep) {
+    } else if (isProductsStep) {
       currentStepIndex = 3;
+    } else if (isQuestionnaireStep) {
+      currentStepIndex = 4;
     }
 
     const isFinancialStep = pathname.includes("/edit/financial");
     if (isFinancialStep) {
-      currentStepIndex = 4;
+      currentStepIndex = 5;
     }
 
     if (currentStepIndex === -1) return "default";
@@ -81,12 +86,18 @@ function EditProgressBar() {
     },
     {
       step: 4,
+      label: "Produtos",
+      icon: ProductsStepIcon,
+      href: `/organizer/events/${eventId}/edit/products`,
+    },
+    {
+      step: 5,
       label: "Questionário",
       icon: QuestionIcon,
       href: `/organizer/events/${eventId}/edit/questionnaire`,
     },
     {
-      step: 5,
+      step: 6,
       label: "Pagamento",
       icon: FinancialStepIcon,
       href: `/organizer/events/${eventId}/edit/financial`,
@@ -94,7 +105,7 @@ function EditProgressBar() {
   ];
 
   return (
-    <div className="max-w-2xl mx-auto py-7 px-2">
+    <div className="max-w-[740px] mx-auto py-7 px-2">
       <div className="relative flex items-center justify-between">
         {steps.map(({ step, label, icon: Icon, href }) => {
           const status = getStepStatus(step);
@@ -109,11 +120,11 @@ function EditProgressBar() {
             >
               <div className="flex flex-col gap-[12px] items-center relative z-10">
                 <div
-                  className={`rounded-[52px] size-12 p-1 flex items-center justify-center shrink-0 relative border ${isActive ? "border-[#3e7949]" : "border-transparent"
+                  className={`rounded-[52px] size-12 p-1 flex items-center justify-center shrink-0 relative border ${isActive ? "border-[#3a3a3a]" : "border-transparent"
                     }`}
                 >
                   <div
-                    className={`rounded-[32px] size-full p-2 flex items-center justify-center ${isActive ? "bg-[#3e7949]" : isCompleted ? "bg-gray-6" : "bg-gray-6"
+                    className={`rounded-[32px] size-full p-2 flex items-center justify-center ${isActive ? "bg-[#3a3a3a]" : isCompleted ? "bg-gray-6" : "bg-gray-6"
                       }`}
                   >
                     <Icon
@@ -150,15 +161,15 @@ function EditLayoutContent({ children }: { children: ReactNode }) {
   /** No mobile a navegação entre passos fica na aba «Editar» (`EventMobileTabs` variant pageHeader). */
   const hideEditStepperOnMobile = pathname.includes("/edit");
 
-  /* Sub-telas de formulário de ingresso (`/edit/tickets/create` e `/edit/tickets/<id>`)
-   * renderizam o `TicketForm`, que JÁ traz header próprio no mobile (barra de 52px com
+  /* Sub-telas de formulário de ingresso e de produto (`/edit/tickets/create`, `/edit/products/<id>`…)
+   * renderizam o `TicketForm`/`ProductForm`, que JÁ traz header próprio no mobile (barra de 52px com
    * voltar + "Editar ingresso"). Sem isto o mobile fica com DOIS headers empilhados: o do
    * evento (nome + abas Dashboard/Inscrições/…) e o do formulário.
    *
    * `/edit/tickets` (lista) NÃO entra: é um passo do wizard e precisa da faixa. Só o
    * mobile é afetado — `EventMobileHeader` é `md:hidden`, e no desktop o header do
    * evento convive bem com o título da página. */
-  const ticketFormSegment = /\/edit\/tickets\/([^/]+)$/.exec(
+  const ticketFormSegment = /\/edit\/(?:tickets|products)\/([^/]+)$/.exec(
     pathname.split("?")[0].replace(/\/+$/, ""),
   )?.[1];
   const isTicketFormScreen = !!ticketFormSegment && ticketFormSegment !== "preview";

@@ -92,12 +92,12 @@ function SortableTopicCard({
 
       {/* Desktop: conteúdo rolável. */}
       <div className="hidden min-h-0 flex-col md:flex">
-        <div className="flex min-h-0 flex-col gap-4 p-5">
+        <div className="flex min-h-0 flex-col py-4 pl-5 pr-3">
           <TopicRichContent
             html={html}
             className={cn(
               richClass,
-              "max-h-[min(42vh,360px)] overflow-y-auto",
+              "max-h-[268px] overflow-y-auto py-2 pr-5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:rounded-full",
             )}
           />
         </div>
@@ -200,7 +200,7 @@ export function SortableTopicsList({
       </SortableContext>
       <DragOverlay dropAnimation={null}>
         {activeTopic ? (
-          <div className="border border-gray-8 rounded-xl bg-gray-1 shadow-2xl w-full max-w-[min(calc(100vw-2.5rem),843px)]">
+          <div className="border border-gray-8 rounded-xl bg-gray-1 shadow-2xl w-full max-w-[calc(100vw-2.5rem)]">
             <div className="bg-gray-1 border-b border-gray-6 px-5 py-3">
               <p className="text-gray-12 text-base font-semibold font-manrope truncate">
                 {activeTopic.title}

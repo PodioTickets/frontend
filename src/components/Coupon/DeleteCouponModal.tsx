@@ -100,7 +100,7 @@ export function DeleteCouponModal() {
   return (
     <CouponConfirmDialog
       isOpen={isOpen}
-      title={`Deletar ${data?.couponName || "cupom"}`}
+      title={`Deletar ${data?.couponName || "cupom"}?`}
       description="O cupom será excluído permanentemente do evento. Esta ação não poderá ser desfeita."
       cancelLabel="Fechar"
       confirmLabel="Deletar cupom"

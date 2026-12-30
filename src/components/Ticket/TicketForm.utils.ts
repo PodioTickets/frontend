@@ -1,4 +1,4 @@
-import type { Batch, ProductData } from "./TicketForm.types";
+import type { Batch } from "./TicketForm.types";
 
 export const defaultBatch: Batch = {
   id: "1",
@@ -6,39 +6,6 @@ export const defaultBatch: Batch = {
   price: "",
   startType: "date",
 };
-
-export function formatProductPrice(value: number | string | undefined): string {
-  if (value == null || value === "") return "0,00";
-  if (typeof value === "number")
-    return (value / 100).toFixed(2).replace(".", ",");
-  return String(value);
-}
-
-/**
- * createProduct/updateProduct podem retornar o recurso direto ou embrulhado em `product` / `data`.
- */
-export function unwrapSavedProductFromApi(
-  saved: unknown,
-): Record<string, unknown> | null {
-  if (!saved || typeof saved !== "object") return null;
-  const o = saved as Record<string, unknown>;
-  const ok = (x: Record<string, unknown>) =>
-    x.id != null &&
-    String(x.id).trim() !== "" &&
-    x.name != null &&
-    String(x.name).trim() !== "";
-
-  if (ok(o)) return o;
-  const inner = o.product;
-  if (inner && typeof inner === "object" && ok(inner as Record<string, unknown>)) {
-    return inner as Record<string, unknown>;
-  }
-  const data = o.data;
-  if (data && typeof data === "object" && ok(data as Record<string, unknown>)) {
-    return data as Record<string, unknown>;
-  }
-  return null;
-}
 
 /** `id` de lote persistido no backend (UUID). Demais valores são só chave de UI. */
 export function isPersistedBatchId(id: string): boolean {
@@ -132,10 +99,8 @@ export function buildTicketFormSnapshot(p: {
   maxPurchaseQuantity?: string;
   autoSoldOutDate?: string;
   autoSoldOutTime?: string;
-  hasKit: boolean;
   selectedGroupId: string;
   batches: Batch[];
-  products: ProductData[];
 }): string {
   const batchesNorm = p.batches.map((b) => ({
     id: b.id,
@@ -148,7 +113,6 @@ export function buildTicketFormSnapshot(p: {
     endDate: b.endDate ?? "",
     endTime: b.endTime ?? "",
   }));
-  const productIds = p.products.map((x) => x.productId).join(",");
   return JSON.stringify({
     ticketName: p.ticketName,
     ticketDescription: p.ticketDescription,
@@ -163,10 +127,8 @@ export function buildTicketFormSnapshot(p: {
     maxPurchaseQuantity: p.maxPurchaseQuantity ?? "",
     autoSoldOutDate: p.autoSoldOutDate ?? "",
     autoSoldOutTime: p.autoSoldOutTime ?? "",
-    hasKit: p.hasKit,
     selectedGroupId: p.selectedGroupId,
     batches: batchesNorm,
-    productIds,
   });
 }
 

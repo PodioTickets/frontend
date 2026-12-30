@@ -771,6 +771,9 @@ export interface TopProductVariationItem {
   groupName?: string | null;
   /** Rótulo pronto do backend (ex.: "Tamanho da camisa: M"). Tem prioridade na exibição. */
   variationLabel?: string | null;
+  /** Ordem do organizador: da variação (grupo) e da opção dentro dela. Ausentes em respostas antigas. */
+  groupSortOrder?: number;
+  sortOrder?: number;
   quantitySold: number;
   /** % sobre o total do produto. Opcional pra retro-compat. */
   percentage?: number;
@@ -784,6 +787,8 @@ export interface TopProductVariation {
   productId: string;
   productName: string;
   productImage?: string | null;
+  /** true = kit; false = produto avulso. Ausente em respostas antigas. */
+  isKit?: boolean;
   totalQuantitySold?: number;
   /** Receita líquida do produto rateada pela razão orderNet/orderGross (centavos). */
   totalSoldAmount?: number;
@@ -836,6 +841,8 @@ export interface DashboardRankingsData {
   ticketRanking: {
     data: TicketRanking[];
     pagination: DashboardPagination;
+    /** Soma de todas as páginas (total em centavos). Ausente em respostas antigas. */
+    totals?: { quantity: number; total: number };
   };
   tickets: {
     message: string;
@@ -845,6 +852,9 @@ export interface DashboardRankingsData {
     };
   };
   topProductVariations: TopProductVariation[];
+  /** Só com UM ingresso filtrado: inscrições por kit, do ingresso inteiro (`productId` null)
+   *  ou de quem levou o produto. `kitId` null = sem kit. */
+  registrationsByKit?: Array<{ productId: string | null; kitId: string | null; registrations: number }>;
   lotsNearDepletion: LotNearDepletion[];
   /**
    * Distribuição de vendas por método de pagamento (PIX, CREDIT_CARD, etc).

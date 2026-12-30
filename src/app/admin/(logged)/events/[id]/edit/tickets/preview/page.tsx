@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useCallback } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { useEditEvent } from "@/contexts/EditEventContext";
 import { CheckoutPreviewProvider } from "@/contexts/CheckoutContext";
@@ -48,9 +48,11 @@ export default function EditTicketsCheckoutPreviewPage() {
     return { ...event, kitSelectionDisplay: kit } as Event;
   }, [event, eventId]);
 
+  /** A prévia abre da etapa Ingressos ou do drawer de imagens da etapa Produtos. */
+  const returnStep = useSearchParams().get("from") === "products" ? "products" : "tickets";
   const handleBack = useCallback(() => {
-    router.push(`/admin/events/${eventId}/edit/tickets`);
-  }, [router, eventId]);
+    router.push(`/admin/events/${eventId}/edit/${returnStep}`);
+  }, [router, eventId, returnStep]);
 
   const handleNext = useCallback(() => {
     toast("Pré-visualização — avançar para a próxima etapa só no checkout real.");

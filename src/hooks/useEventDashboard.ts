@@ -15,6 +15,7 @@ import {
 import type { Question } from "@/interfaces/event";
 import type { BestSellingVariationItem } from "@/components/Organizer/BestSellingVariations";
 import { topVariationProductTotals, topVariationRowLabel } from "@/lib/productVariationGroups";
+import { toSoldItems } from "@/lib/dashboardProducts";
 import type { TextAnswerRow } from "@/components/Organizer/QuestionDetailsDrawer";
 import {
   LOTS_NEAR_DEPLETION_PAGE_SIZE,
@@ -228,11 +229,15 @@ export function useEventDashboard(
         ),
       },
       ticketRanking: (rankings?.ticketRanking.data ?? []).map((t) => ({
+        ticketId: t.ticketId,
         name: t.name,
         category: t.category,
         quantity: t.quantity,
         total: t.total,
       })),
+      ticketRankingCount: rankings?.ticketRanking.pagination.total ?? 0,
+      ticketRankingTotals: rankings?.ticketRanking.totals ?? null,
+      soldItems: toSoldItems(rankings?.topProductVariations ?? []),
       topCities: (secondary?.topCities ?? []).map((c) => ({
         city: c.city,
         state: c.state,
@@ -363,8 +368,6 @@ export function useEventDashboard(
    * Lista já vem pré-paginada — render direto, total vem da pagination. */
   const ticketRankingList = dashboardData.ticketRanking;
   const ticketRankingTotalPages = ticketRankingTotalPagesServer;
-  const ticketRankingSliceStart =
-    (ticketRankingPage - 1) * TICKET_RANKING_PAGE_SIZE;
   const paginatedTicketRanking = ticketRankingList;
 
   // Um item por produto (soma de todas as variações)
@@ -593,7 +596,6 @@ export function useEventDashboard(
     setIsTicketModalOpen,
     // ticket ranking
     paginatedTicketRanking,
-    ticketRankingSliceStart,
     ticketRankingPage,
     setTicketRankingPage,
     ticketRankingTotalPages,

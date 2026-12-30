@@ -11,6 +11,7 @@ import {
   useImperativeHandle,
 } from "react";
 import { useOrganizerNavigate } from "@/hooks/useOrganizerNavigate";
+import { useEventProducts } from "@/hooks/useEventProducts";
 import { useTicketCategories } from "@/hooks/useTicketCategories";
 import {
   useTickets,
@@ -25,7 +26,7 @@ import {
 } from "@/hooks/useTicketsManagement";
 import { organizerService } from "@/services";
 import type { ModalityGroup } from "@/services/organizer/OrganizerService";
-import { useQueryClient, useQuery } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/services/cache/QueryClient";
 import { Button } from "@/components/Button";
 import { Loading } from "@/components/Loading";
@@ -45,12 +46,6 @@ import {
   type TicketMoveCategoryOption,
 } from "@/components/Ticket/TicketTable";
 import { UncategorizedTicketsDropShell } from "@/components/Ticket/UncategorizedTicketsDropShell";
-import {
-  KitImagePositionDrawer,
-  type KitImageLayoutMode,
-  type KitImagePositionCategorySection,
-} from "@/components/Ticket/KitImagePositionDrawer";
-import type { KitImagePositionPayload } from "@/lib/eventKitSelectionDisplay";
 import {
   DndContext,
   KeyboardSensor,
@@ -91,22 +86,6 @@ export interface TicketsSectionRef {
   reset: () => void;
 }
 
-export interface KitImagePositionDrawerProps {
-  open: boolean;
-  onClose: () => void;
-  initialKitSelection: {
-    layout: KitImageLayoutMode;
-    primaryByTicket: Record<string, string>;
-    primaryByCategory: Record<string, string>;
-    hiddenByTicket?: Record<string, string[]>;
-    hiddenByCategory?: Record<string, string[]>;
-  };
-  onSave: (payload: KitImagePositionPayload) => void | Promise<void>;
-  /** Quando fornecido, o drawer mostra o botão "Prévia" (estado atual, sem salvar). */
-  onPreview?: (payload: KitImagePositionPayload) => void;
-  saveSuccessMessage?: string;
-}
-
 interface TicketsSectionProps {
   eventId: string | null | undefined;
   authChecked: boolean;
@@ -121,10 +100,6 @@ interface TicketsSectionProps {
   onEditTicket: (ticketId: string) => void;
   /** Render prop for the action buttons row. Receives current ticket count. */
   actionSlot: (ticketCount: number) => React.ReactNode;
-  /** Slot rendered after categories list, before action row. Used for kit display options in edit. */
-  extraContent?: React.ReactNode;
-  /** When provided, renders KitImagePositionDrawer inside DndContext using internally-derived ticket/category data. */
-  kitImagePositionDrawer?: KitImagePositionDrawerProps;
   /** CSS classes for the inner flex-col wrapper. */
   innerClassName?: string;
   /**
@@ -161,8 +136,6 @@ export const TicketsSection = forwardRef<TicketsSectionRef, TicketsSectionProps>
       onCreateTicket,
       onEditTicket,
       actionSlot,
-      extraContent,
-      kitImagePositionDrawer,
       innerClassName,
       initialBundle,
     },
@@ -324,15 +297,7 @@ export const TicketsSection = forwardRef<TicketsSectionRef, TicketsSectionProps>
       categoriesRef.current = categories;
     }, [categories]);
 
-    const { data: productsData } = useQuery({
-      queryKey: queryKeys.events.products(eventId ?? ""),
-      queryFn: async () => {
-        if (!eventId) return { products: [] };
-        return organizerService.getProducts(eventId);
-      },
-      enabled: authChecked && !!eventId,
-      staleTime: 5 * 60 * 1000,
-    });
+    const { data: productsData } = useEventProducts(eventId, authChecked);
 
     const productsMap = useMemo(() => {
       if (!productsData?.products) return {};
@@ -340,7 +305,7 @@ export const TicketsSection = forwardRef<TicketsSectionRef, TicketsSectionProps>
         string,
         { id: string; name: string; image: string | null; images: string[] }
       > = {};
-      productsData.products.forEach((product: any) => {
+      productsData.products.forEach((product) => {
         map[product.id] = {
           id: product.id,
           name: product.name,
@@ -992,47 +957,6 @@ export const TicketsSection = forwardRef<TicketsSectionRef, TicketsSectionProps>
       return rows;
     }, [orderedCategories, categoryNameDraft, ticketsByCategory, uncategorizedTickets]);
 
-    // KitImagePositionDrawer data — only computed when the drawer prop is provided
-    const kitImagePositionDrawerData = useMemo(() => {
-      if (!kitImagePositionDrawer) return null;
-      const ticketToRow = (t: Ticket) => ({
-        id: t.id,
-        name: t.name,
-        images: (t.products || []).map((productId: string) => {
-          const p = productsMap[productId];
-          return { productId, url: p?.image ?? null, images: p?.images ?? [], name: p?.name ?? null };
-        }),
-      });
-      if (hasNoCategories) {
-        return {
-          sections: [] as KitImagePositionCategorySection[],
-          uncategorized: {
-            id: "uncategorized",
-            name: "",
-            tickets: uncategorizedTicketsDisplay.map(ticketToRow),
-          },
-        };
-      }
-      return {
-        sections: orderedCategories.map((cat) => ({
-          id: cat.id,
-          name: cat.name,
-          tickets: (ticketsByCategoryDisplay[cat.id] || []).map(ticketToRow),
-        })),
-        uncategorized:
-          uncategorizedTicketsDisplay.length > 0
-            ? { id: "uncategorized", name: "", tickets: uncategorizedTicketsDisplay.map(ticketToRow) }
-            : null,
-      };
-    }, [
-      kitImagePositionDrawer,
-      hasNoCategories,
-      orderedCategories,
-      ticketsByCategoryDisplay,
-      uncategorizedTicketsDisplay,
-      productsMap,
-    ]);
-
     useImperativeHandle(
       ref,
       () => ({
@@ -1384,8 +1308,6 @@ export const TicketsSection = forwardRef<TicketsSectionRef, TicketsSectionProps>
               </>
             )}
 
-            {extraContent}
-
             {actionSlot(tickets.length)}
           </div>
 
@@ -1416,19 +1338,6 @@ export const TicketsSection = forwardRef<TicketsSectionRef, TicketsSectionProps>
           initialDescription={categoryFormInitial.description}
           onSubmit={handleCategoryFormDrawerSubmit}
         />
-
-        {kitImagePositionDrawer && kitImagePositionDrawerData && (
-          <KitImagePositionDrawer
-            isOpen={kitImagePositionDrawer.open}
-            onClose={kitImagePositionDrawer.onClose}
-            sections={kitImagePositionDrawerData.sections}
-            uncategorized={kitImagePositionDrawerData.uncategorized}
-            initialKitSelection={kitImagePositionDrawer.initialKitSelection}
-            onSave={kitImagePositionDrawer.onSave}
-            onPreview={kitImagePositionDrawer.onPreview}
-            saveSuccessMessage={kitImagePositionDrawer.saveSuccessMessage}
-          />
-        )}
       </>
     );
   },

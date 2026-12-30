@@ -8,6 +8,7 @@ import { AdminEventHeader } from "@/components/Admin/AdminEventHeader";
 import { EditEventProvider, useEditEvent } from "@/contexts/EditEventContext";
 import { OrganizerInfoIcon } from "@/components/Icons/Organizer/InfoIcon";
 import { OrganizerTicketIcon } from "@/components/Icons/Organizer/TicketIcon";
+import { ProductsStepIcon } from "@/components/Icons/Organizer/ProductsStepIcon";
 import { QuestionIcon } from "@/components/Icons/QuestionIcon";
 import Link from "next/link";
 import { BannerIcon } from "@/components/Icons/Organizer/BannerIcon";
@@ -23,6 +24,7 @@ function EditProgressBar() {
     // Etapa "Página" = banner + tópicos (`/edit/topics` só redireciona para ela).
     const isBannerStep = pathname.includes("/edit/banner") || pathname.includes("/edit/topics");
     const isTicketsStep = pathname.includes("/edit/tickets");
+    const isProductsStep = pathname.includes("/edit/products");
     const isQuestionnaireStep = pathname.includes("/edit/questionnaire");
     const isFinancialStep = pathname.includes("/edit/financial");
 
@@ -31,6 +33,7 @@ function EditProgressBar() {
       pathNoQuery.endsWith("/edit") &&
       !isBannerStep &&
       !isTicketsStep &&
+      !isProductsStep &&
       !isQuestionnaireStep;
 
     let currentStepIndex = -1;
@@ -38,8 +41,9 @@ function EditProgressBar() {
     if (isInformationStep) currentStepIndex = 0;
     else if (isBannerStep) currentStepIndex = 1;
     else if (isTicketsStep) currentStepIndex = 2;
-    else if (isQuestionnaireStep) currentStepIndex = 3;
-    else if (isFinancialStep) currentStepIndex = 4;
+    else if (isProductsStep) currentStepIndex = 3;
+    else if (isQuestionnaireStep) currentStepIndex = 4;
+    else if (isFinancialStep) currentStepIndex = 5;
 
     if (currentStepIndex === -1) return "default";
     if (step - 1 < currentStepIndex) return "completed";
@@ -68,12 +72,18 @@ function EditProgressBar() {
     },
     {
       step: 4,
+      label: "Produtos",
+      icon: ProductsStepIcon,
+      href: `/admin/events/${eventId}/edit/products`,
+    },
+    {
+      step: 5,
       label: "Questionário",
       icon: QuestionIcon,
       href: `/admin/events/${eventId}/edit/questionnaire`,
     },
     {
-      step: 5,
+      step: 6,
       label: "Pagamento",
       icon: FinancialStepIcon,
       href: `/admin/events/${eventId}/edit/financial`,
@@ -81,7 +91,7 @@ function EditProgressBar() {
   ];
 
   return (
-    <div className="max-w-2xl mx-auto py-7 px-2">
+    <div className="max-w-[740px] mx-auto py-7 px-2">
       <div className="relative flex items-center justify-between">
         {steps.map(({ step, label, icon: Icon, href }) => {
           const status = getStepStatus(step);
@@ -96,10 +106,10 @@ function EditProgressBar() {
             >
               <div className="flex flex-col gap-[12px] items-center relative z-10">
                 <div
-                  className={`rounded-[52px] size-12 p-1 flex items-center justify-center shrink-0 relative border ${isActive ? "border-[#3e7949]" : "border-transparent"}`}
+                  className={`rounded-[52px] size-12 p-1 flex items-center justify-center shrink-0 relative border ${isActive ? "border-[#3a3a3a]" : "border-transparent"}`}
                 >
                   <div
-                    className={`rounded-[32px] size-full p-2 flex items-center justify-center ${isActive ? "bg-[#3e7949]" : "bg-gray-6"}`}
+                    className={`rounded-[32px] size-full p-2 flex items-center justify-center ${isActive ? "bg-[#3a3a3a]" : "bg-gray-6"}`}
                   >
                     <Icon
                       className={`size-5 ${isActive ? "text-white" : "text-gray-12"}`}

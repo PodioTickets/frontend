@@ -24,10 +24,13 @@ function getNextIncompleteStep(event: any, ticketCount: number): string {
     topics.some((t: any) => !t.isDefault) ||
     topics.some((t: any) => typeof t.content === "string" && t.content.trim().length > 0);
 
-  // Página feita (banner + tópicos) → ingressos; com ingressos → questionário.
+  // Página feita (banner + tópicos) → ingressos → produtos. Produto é opcional: a etapa só
+  // conta como feita quando a exibição das imagens do kit foi gravada (botão dela).
   if (hasBanner && hasConfiguredTopics) {
     if (ticketCount === 0) return "/organizer/events/new/tickets";
-    return "/organizer/events/new/questionnaire";
+    return event.kitSelectionDisplay
+      ? "/organizer/events/new/questionnaire"
+      : "/organizer/events/new/products";
   }
 
   // Nome existe → info já foi feita; vai para a Página (banner + tópicos)
@@ -47,6 +50,7 @@ const WIZARD_STEP_ORDER = [
   "/organizer/events/new/information",
   "/organizer/events/new/banner",
   "/organizer/events/new/tickets",
+  "/organizer/events/new/products",
   "/organizer/events/new/questionnaire",
   "/organizer/events/new/financial",
 ] as const;

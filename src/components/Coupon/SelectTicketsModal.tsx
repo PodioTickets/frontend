@@ -43,10 +43,10 @@ interface SelectTicketsModalProps {
   /**
    * Contexto de uso do modal. Dirige a copy e a regra de elegibilidade:
    * - "coupon"/"voucher": ingresso gratuito é inelegível (não há valor a descontar).
-   * - "question": qualquer ingresso é elegível (a pergunta independe de preço).
+   * - "question"/"product": qualquer ingresso é elegível (independe de preço).
    * Default "coupon" mantém o comportamento histórico de cupom/voucher.
    */
-  context?: "coupon" | "voucher" | "question";
+  context?: "coupon" | "voucher" | "question" | "product";
 }
 
 export function SelectTicketsModal({
@@ -61,7 +61,9 @@ export function SelectTicketsModal({
 }: SelectTicketsModalProps) {
   // Na tela de questionário a pergunta pode ser direcionada a qualquer ingresso,
   // inclusive gratuito — a regra de "gratuito é inelegível" é exclusiva de cupom/voucher.
-  const isQuestion = context === "question";
+  // O mesmo vale para o vínculo de produto/kit.
+  const isProduct = context === "product";
+  const isQuestion = context === "question" || isProduct;
   const [selectedIds, setSelectedIds] = useState<string[]>(selectedTicketIds);
   const { tickets, loading } = useTickets(eventId, isOpen);
   const { categories } = useTicketCategories(eventId, isOpen);
@@ -167,7 +169,9 @@ export function SelectTicketsModal({
             <p className="text-gray-11">
               {readOnly
                 ? "Ingressos vinculados a este voucher (somente leitura)"
-                : isQuestion
+                : isProduct
+                  ? "Selecione os ingressos que terão este produto"
+                  : isQuestion
                   ? "Selecione os ingressos aos quais esta pergunta será direcionada"
                   : context === "voucher"
                     ? "Selecione o ingresso que deseja vincular a este voucher"
@@ -242,7 +246,8 @@ export function SelectTicketsModal({
           ) : (
             <Button
               onClick={handleConfirm}
-              disabled={selectedIds.length === 0}
+              // Produto pode ficar sem ingresso (desvincular todos).
+              disabled={selectedIds.length === 0 && !isProduct}
               className="w-full md:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isQuestion

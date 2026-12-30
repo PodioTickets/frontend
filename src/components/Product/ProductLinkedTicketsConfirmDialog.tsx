@@ -2,10 +2,11 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import type { ReactNode } from "react";
-import type { LinkedTicketListItem } from "@/components/Product/CreateProductModal.types";
+
+export type LinkedTicketListItem = { name: string; categoryLabel: string };
 
 /**
- * Shell comum dos dois diálogos de confirmação do `CreateProductModal` (excluir
+ * Shell comum dos dois diálogos de confirmação do `ProductForm` (excluir
  * e salvar), antes duplicados quase byte-a-byte. Backdrop + container + lista de
  * ingressos vinculados são iguais; título/descrição/cor do marcador/fallback
  * vazio/rodapé (e a ordem dos botões) variam por props. Extraído no Bloco 3.

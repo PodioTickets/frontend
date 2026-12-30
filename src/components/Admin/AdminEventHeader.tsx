@@ -36,6 +36,7 @@ function getEditStepOptions(eventId: string): EventTabStripOption[] {
     { id: "informacoes", label: "Informações", href: `/admin/events/${eventId}/edit` },
     { id: "banner", label: "Página", href: `/admin/events/${eventId}/edit/banner` },
     { id: "ingressos", label: "Ingressos", href: `/admin/events/${eventId}/edit/tickets` },
+    { id: "produtos", label: "Produtos", href: `/admin/events/${eventId}/edit/products` },
     { id: "questionario", label: "Questionário", href: `/admin/events/${eventId}/edit/questionnaire` },
     // Menu do admin usa "Financeiro" (o organizador chama de "Pagamento" no passo equivalente).
     { id: "financeiro-edit", label: "Financeiro", href: `/admin/events/${eventId}/edit/financial` },

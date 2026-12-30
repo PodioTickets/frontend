@@ -111,9 +111,9 @@ function useProductImages(product: Product) {
 const PRODUCT_BLOCK_MAX_TILES = 3;
 
 /**
- * Fotos do produto lado a lado (112px), no bloco de produto com várias variações. Passando de 3, aparece 1/10
- * da próxima (indica que há mais) e setas (mesmo visual da galeria do card comum) andam uma foto por vez, em
- * ciclo: depois da última vem a primeira, então sempre há uma próxima cortada. Clicar abre o carrossel na foto.
+ * Fotos do produto lado a lado (112px), no bloco de produto com várias variações. Só fotos inteiras, 3 por vez;
+ * passando de 3, as setas (dentro da 1ª e da 3ª foto) andam uma foto por vez, sem ciclo: a da esquerda só aparece
+ * depois de avançar e a da direita some na última. Clicar abre o carrossel na foto.
  */
 function ProductImageTiles({ product }: { product: Product }) {
   const t = useT("checkoutInfo");
@@ -121,19 +121,18 @@ function ProductImageTiles({ product }: { product: Product }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [start, setStart] = useState(0);
   const count = allImages.length;
-  const hasMore = count > PRODUCT_BLOCK_MAX_TILES;
+  const lastStart = Math.max(0, count - PRODUCT_BLOCK_MAX_TILES);
+  // Na prévia as fotos podem ser removidas com a fileira avançada.
+  const first = Math.min(start, lastStart);
   const tiles: { src: string | null; index: number }[] =
     count === 0
       ? [{ src: null, index: 0 }]
-      : Array.from({ length: hasMore ? PRODUCT_BLOCK_MAX_TILES + 1 : count }, (_, i) => {
-          const index = (start + i) % count;
-          return { src: allImages[index], index };
-        });
+      : allImages.slice(first, first + PRODUCT_BLOCK_MAX_TILES).map((src, i) => ({ src, index: first + i }));
 
   const arrow = (dir: "prev" | "next") => (
     <button
       type="button"
-      onClick={() => setStart((s) => (s + (dir === "next" ? 1 : count - 1)) % count)}
+      onClick={() => setStart(first + (dir === "next" ? 1 : -1))}
       aria-label={t(dir === "next" ? "nextImage" : "previousImage")}
       className={`absolute top-1/2 -translate-y-1/2 z-10 size-6 bg-gray-4 hover:bg-gray-1 transition-all duration-300 ease-in-out flex items-center justify-center rounded-full cursor-pointer ${dir === "next" ? "right-1" : "left-1 rotate-180"}`}
     >
@@ -143,8 +142,7 @@ function ProductImageTiles({ product }: { product: Product }) {
 
   return (
     <>
-      {/* 383px = 3 fotos de 112 + 3 vãos de 12 + 11 (1/10) da próxima. */}
-      <div className={`relative flex shrink-0 gap-3 ${hasMore ? "w-[383px] overflow-hidden" : ""}`}>
+      <div className="relative flex shrink-0 gap-3">
         {tiles.map(({ src, index }) => (
           <button
             key={src ?? "fallback"}
@@ -166,8 +164,8 @@ function ProductImageTiles({ product }: { product: Product }) {
             />
           </button>
         ))}
-        {hasMore && arrow("prev")}
-        {hasMore && arrow("next")}
+        {first > 0 && arrow("prev")}
+        {first < lastStart && arrow("next")}
       </div>
       {modalItems.length > 0 && (
         <ImageCarouselModal
@@ -215,7 +213,8 @@ function ProductBlockTitle({ name, price }: { name: string; price: string | null
   );
 }
 
-function ProductCardGallery({ product }: { product: Product }) {
+/** `loop={false}`: sem ciclo — seta da esquerda só depois de avançar, a da direita some na última foto. */
+function ProductCardGallery({ product, loop = true }: { product: Product; loop?: boolean }) {
   const t = useT("checkoutInfo");
   const { allImages, modalItems } = useProductImages(product);
 
@@ -252,26 +251,30 @@ function ProductCardGallery({ product }: { product: Product }) {
         />
         {hasMultiple && (
           <>
-            <button
-              type="button"
-              onClick={handlePrev}
-              className="absolute left-0 top-0 h-full w-7 flex items-center justify-center"
-              aria-label={t("previousImage")}
-            >
-              <div className="rotate-180 scale-75 size-6 bg-gray-4 hover:bg-gray-1 transition-all duration-300 ease-in-out flex items-center justify-center rounded-full">
-                <ArrowButton isOpen={false} />
-              </div>
-            </button>
-            <button
-              type="button"
-              onClick={handleNext}
-              className="absolute right-0 top-0 h-full w-7 flex items-center justify-center"
-              aria-label={t("nextImage")}
-            >
-              <div className="scale-75 size-6 bg-gray-4 hover:bg-gray-1 transition-all duration-300 ease-in-out flex items-center justify-center rounded-full">
-                <ArrowButton isOpen={false} />
-              </div>
-            </button>
+            {(loop || safeIndex > 0) && (
+              <button
+                type="button"
+                onClick={handlePrev}
+                className="absolute left-0 top-0 h-full w-7 flex items-center justify-center"
+                aria-label={t("previousImage")}
+              >
+                <div className="rotate-180 scale-75 size-6 bg-gray-4 hover:bg-gray-1 transition-all duration-300 ease-in-out flex items-center justify-center rounded-full">
+                  <ArrowButton isOpen={false} />
+                </div>
+              </button>
+            )}
+            {(loop || safeIndex < allImages.length - 1) && (
+              <button
+                type="button"
+                onClick={handleNext}
+                className="absolute right-0 top-0 h-full w-7 flex items-center justify-center"
+                aria-label={t("nextImage")}
+              >
+                <div className="scale-75 size-6 bg-gray-4 hover:bg-gray-1 transition-all duration-300 ease-in-out flex items-center justify-center rounded-full">
+                  <ArrowButton isOpen={false} />
+                </div>
+              </button>
+            )}
             <div className="absolute bottom-1 left-0 right-0 flex justify-center gap-1">
               {allImages.map((_, idx) => (
                 <span
@@ -437,7 +440,7 @@ function ProductCard({
         <div className="flex flex-col gap-3 p-4">
           {missingBadge}
           <div className="flex gap-3">
-            <ProductCardGallery product={product} />
+            <ProductCardGallery product={product} loop={selects.length <= 1} />
             {/* Mobile: preço sempre colado no nome; a regra de nome com 2+ linhas é só do desktop. */}
             <div className="flex flex-col gap-2 flex-1 min-w-0">
               <p className="text-base font-semibold text-gray-12">{product.name}</p>

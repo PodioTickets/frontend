@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
 import { cn } from "@/utils/cn";
-import { Radio } from "@/components/Radio";
+import { YesNo } from "@/components/Kit/KitVariationsSection";
 import { Button } from "@/components/Button";
 import { ArrowButton } from "../ArrowButton";
 import type { KitImagesLayoutApi } from "@/lib/eventKitSelectionDisplay";
@@ -79,7 +78,7 @@ export function TicketAdvancedKitDisplayOptions({
         )}
       >
         <span className="min-w-0 max-md:flex-1 font-family-dm-sans text-sm font-medium leading-[1.3] text-primary-11 md:text-base">
-          Configurações adicionais
+          Ver opções avançadas de visualização do ingresso
         </span>
         <ArrowButton
           isOpen={advancedOpen}
@@ -102,38 +101,11 @@ export function TicketAdvancedKitDisplayOptions({
               </p>
               <KitImagesLayoutHelpModal />
             </div>
-            <div className="flex flex-wrap items-center gap-6 md:gap-6">
-              <div className="flex items-center gap-2">
-                <Radio
-                  name="showKitImagesOnSelection"
-                  checked={showKitImagesOnSelection}
-                  onChange={() => setShowKitImages(true)}
-                  className="size-6 shrink-0 md:size-6"
-                />
-                <button
-                  type="button"
-                  className="font-family-dm-sans text-base font-normal leading-[1.3] text-gray-12"
-                  onClick={() => setShowKitImages(true)}
-                >
-                  Sim
-                </button>
-              </div>
-              <div className="flex items-center gap-2">
-                <Radio
-                  name="showKitImagesOnSelection"
-                  checked={!showKitImagesOnSelection}
-                  onChange={() => setShowKitImages(false)}
-                  className="size-6 shrink-0 md:size-6"
-                />
-                <button
-                  type="button"
-                  className="font-family-dm-sans text-base font-normal leading-[1.3] text-gray-12"
-                  onClick={() => setShowKitImages(false)}
-                >
-                  Não
-                </button>
-              </div>
-            </div>
+            <YesNo
+              value={showKitImagesOnSelection}
+              onChange={setShowKitImages}
+              name="Deseja exibir as imagens do kit na escolha de ingressos?"
+            />
           </div>
 
           {showKitImagesOnSelection ? (
@@ -143,10 +115,6 @@ export function TicketAdvancedKitDisplayOptions({
                 "md:flex-row md:flex-wrap md:items-center md:gap-3 md:px-0 md:pb-0",
               )}
             >
-              <p className="w-full font-family-dm-sans text-base font-normal leading-[1.3] text-gray-12">
-                Na tela em que os participantes escolhem o ingresso, em qual posição as
-                imagens dos produtos do kit devem aparecer?
-              </p>
               <Button
                 type="button"
                 variant="outline"
@@ -156,7 +124,6 @@ export function TicketAdvancedKitDisplayOptions({
                   "md:h-11 md:w-auto",
                 )}
               >
-                <Plus className="size-5 shrink-0" strokeWidth={2} aria-hidden />
                 Editar posição das imagens
               </Button>
               <div

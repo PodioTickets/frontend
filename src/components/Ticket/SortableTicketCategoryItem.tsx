@@ -133,7 +133,7 @@ export function SortableTicketCategoryItem({
                 <div className="inline-grid w-[min(100%,max-content)] max-w-full align-middle">
                   <span
                     aria-hidden
-                    className="invisible col-start-1 row-start-1 whitespace-pre px-0 text-2xl font-bold font-manrope leading-[1.1]"
+                    className="invisible col-start-1 row-start-1 whitespace-pre px-0 text-2xl font-bold font-manrope leading-[1.3]"
                   >
                     {editingName.length > 0 ? editingName : "\u00a0"}
                   </span>
@@ -150,13 +150,13 @@ export function SortableTicketCategoryItem({
                         handleCancel();
                       }
                     }}
-                    className="col-start-1 row-start-1 min-w-0 w-full max-w-full overflow-x-auto border-0 border-b border-gray-6 bg-transparent py-0 text-2xl font-bold font-manrope leading-[1.1] text-gray-12 focus:border-primary-8 focus:outline-none"
+                    className="col-start-1 row-start-1 min-w-0 w-full max-w-full overflow-x-auto border-0 border-b border-gray-6 bg-transparent py-0 text-2xl font-bold font-manrope leading-[1.3] text-gray-12 focus:border-primary-8 focus:outline-none"
                     autoFocus
                   />
                 </div>
               </div>
             ) : (
-              <h3 className="min-w-0 flex-1 truncate text-2xl font-bold font-manrope leading-[1.1] text-gray-12">
+              <h3 className="min-w-0 flex-1 break-words text-2xl font-bold font-manrope leading-[1.1] text-gray-12">
                 {category.name}
               </h3>
             )}
@@ -208,7 +208,7 @@ export function SortableTicketCategoryItem({
             <div className="flex w-full flex-col gap-3">
               {onMobileEditCategory ? (
                 <>
-                  <p className="font-manrope text-base font-bold leading-[1.1] text-gray-12">
+                  <p className="break-words font-manrope text-base font-bold leading-[1.1] text-gray-12">
                     {category.name}
                   </p>
                   <p className="font-family-dm-sans text-sm font-normal leading-[1.3] text-gray-11">
@@ -230,12 +230,12 @@ export function SortableTicketCategoryItem({
                           if (e.key === "Enter") handleSave();
                           else if (e.key === "Escape") handleCancel();
                         }}
-                        className="w-full border-0 border-b border-gray-6 bg-transparent font-manrope text-base font-bold leading-[1.1] text-gray-12 focus:border-primary-8 focus:outline-none"
+                        className="w-full border-0 border-b border-gray-6 bg-transparent font-manrope text-base font-bold leading-[1.3] text-gray-12 focus:border-primary-8 focus:outline-none"
                         autoFocus
                       />
                     </div>
                   ) : (
-                    <p className="font-manrope text-base font-bold leading-[1.1] text-gray-12">
+                    <p className="break-words font-manrope text-base font-bold leading-[1.1] text-gray-12">
                       {category.name}
                     </p>
                   )}

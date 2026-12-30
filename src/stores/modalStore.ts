@@ -1,7 +1,6 @@
-import { useCallback } from "react";
 import { create } from "zustand";
 
-export type ModalType = "deposit" | "withdraw" | "confirm" | "login" | "register" | "changeEmail" | "changePassword" | "deleteParticipant" | "topic" | "createQuestion" | "deleteQuestion" | "createProduct" | "addExistingProducts" | "createCoupon" | "deleteCoupon" | "createVoucher" | "deleteVoucher" | "viewVoucher" | "publishEvent" | "viewRegistration" | "exportData" | "paymentDetails" | "requestTransfer" | "accessAllOrganizations" | null;
+export type ModalType = "deposit" | "withdraw" | "confirm" | "login" | "register" | "changeEmail" | "changePassword" | "deleteParticipant" | "topic" | "createQuestion" | "deleteQuestion" | "createCoupon" | "deleteCoupon" | "createVoucher" | "deleteVoucher" | "viewVoucher" | "publishEvent" | "viewRegistration" | "exportData" | "paymentDetails" | "requestTransfer" | "accessAllOrganizations" | null;
 
 interface ModalData {
   amount?: number;
@@ -202,79 +201,6 @@ export const useDeleteQuestionModal = () => {
     data: data as ModalData | null,
     openDeleteQuestionModal: (data?: ModalData) => openModal("deleteQuestion", data),
     closeDeleteQuestionModal: closeModal,
-  };
-};
-
-export const useCreateProductModal = () => {
-  const openModal = useModalStore((s) => s.openModal);
-  const closeModal = useModalStore((s) => s.closeModal);
-  const isOpen = useModalStore((s) => s.isOpen && s.type === "createProduct");
-  const data = useModalStore((s) =>
-    s.type === "createProduct" ? s.data : null
-  ) as ModalData | null;
-  const setCallback = useModalStore((s) => s.setCallback);
-  const onModalSave = useModalStore((s) => s.callbacks["createProduct"]);
-  const onModalProductDelete = useModalStore(
-    (s) => s.callbacks["createProductDelete"],
-  );
-
-  const setOnModalSave = useCallback(
-    (callback?: (data: any) => void | Promise<void>) =>
-      setCallback("createProduct", callback),
-    [setCallback]
-  );
-
-  const setOnModalProductDelete = useCallback(
-    (callback?: (data: any) => void | Promise<void>) =>
-      setCallback("createProductDelete", callback),
-    [setCallback]
-  );
-
-  const openCreateProductModal = useCallback(
-    (modalData?: ModalData) => openModal("createProduct", modalData),
-    [openModal]
-  );
-
-  return {
-    isOpen,
-    data,
-    openCreateProductModal,
-    closeCreateProductModal: closeModal,
-    onModalSave,
-    setOnModalSave,
-    onModalProductDelete,
-    setOnModalProductDelete,
-  };
-};
-
-export const useAddExistingProductsModal = () => {
-  const openModal = useModalStore((s) => s.openModal);
-  const closeModal = useModalStore((s) => s.closeModal);
-  const isOpen = useModalStore((s) => s.isOpen && s.type === "addExistingProducts");
-  const data = useModalStore((s) =>
-    s.type === "addExistingProducts" ? s.data : null
-  ) as ModalData | null;
-  const setCallback = useModalStore((s) => s.setCallback);
-  const onModalSave = useModalStore((s) => s.callbacks["addExistingProducts"]);
-
-  const setOnModalSave = useCallback(
-    (callback?: (data: any) => void | Promise<void>) =>
-      setCallback("addExistingProducts", callback),
-    [setCallback]
-  );
-
-  const openAddExistingProductsModal = useCallback(
-    (modalData?: ModalData) => openModal("addExistingProducts", modalData),
-    [openModal]
-  );
-
-  return {
-    isOpen,
-    data,
-    openAddExistingProductsModal,
-    closeAddExistingProductsModal: closeModal,
-    onModalSave,
-    setOnModalSave,
   };
 };
 

@@ -1,4 +1,4 @@
-import type { Batch, ProductData } from "./TicketForm.types";
+import type { Batch } from "./TicketForm.types";
 
 const TICKET_DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 const TICKET_DRAFT_VERSION = 1;
@@ -17,10 +17,8 @@ export type TicketDraftStoredForm = {
   maxPurchaseQuantity?: string;
   autoSoldOutDate?: string;
   autoSoldOutTime?: string;
-  hasKit: boolean;
   selectedGroupId: string;
   batches: Batch[];
-  products: ProductData[];
 };
 
 type TicketDraftEnvelope = {
@@ -113,10 +111,8 @@ export function applyTicketDraftForm(
     setMaxPurchaseQuantity?: (v: string) => void;
     setAutoSoldOutDate?: (v: string) => void;
     setAutoSoldOutTime?: (v: string) => void;
-    setHasKit: (v: boolean) => void;
     setSelectedGroupId: (v: string) => void;
     setBatches: (v: Batch[]) => void;
-    setProducts: (v: ProductData[]) => void;
   },
 ): void {
   a.setTicketName(draft.ticketName ?? "");
@@ -132,12 +128,8 @@ export function applyTicketDraftForm(
   a.setMaxPurchaseQuantity?.(draft.maxPurchaseQuantity ?? "");
   a.setAutoSoldOutDate?.(draft.autoSoldOutDate ?? "");
   a.setAutoSoldOutTime?.(draft.autoSoldOutTime ?? "");
-  a.setHasKit(!!draft.hasKit);
   a.setSelectedGroupId(draft.selectedGroupId ?? "");
   if (Array.isArray(draft.batches) && draft.batches.length > 0) {
     a.setBatches(draft.batches);
-  }
-  if (Array.isArray(draft.products)) {
-    a.setProducts(draft.products);
   }
 }
